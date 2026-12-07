@@ -205,6 +205,12 @@ tr.opp td{background:rgba(255,196,0,.14);font-weight:700}
 .xpitch{margin-top:10px;max-height:none;max-width:460px}.slot.ro{cursor:default}
 .seek{display:flex;gap:14px;align-items:center;margin:18px 0 8px;padding:14px 16px;border-radius:12px;background:var(--card);border:2px solid var(--or);max-width:520px}.seek div{display:grid;gap:2px}.seek span:not(.spin){color:var(--mute)}
 .spin{width:26px;height:26px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--or);animation:rot 1s linear infinite;flex:none}@keyframes rot{to{transform:rotate(360deg)}}
+.coaches{display:grid;gap:10px;margin-top:12px}
+.coach{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid rgba(255,255,255,.12);color:var(--ink);min-height:0}
+.coach.sel{border-color:var(--or);background:rgba(56,225,201,.12)}.coach .cr{font:800 30px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--or);min-width:40px;text-align:center}
+.coach .cn{font-weight:700;font-size:17px}.coach .cn small{display:block;font-weight:500;color:var(--mute);font-size:14px;margin-top:2px}
+.coach .cb{font:800 22px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--or);text-align:right}.coach .cb small{display:block;font:600 12px Barlow,Arial,sans-serif;color:var(--mute)}
+.dot{position:relative}.dot .no{position:absolute;top:-7px;left:-9px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--or);color:var(--on);font:800 13px/20px Barlow,Arial,sans-serif;font-style:normal;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -297,6 +303,11 @@ const RAW=[
 ["SC Cambuur","20","João Virgínia|GK|72;Doke Schmidt|RB|70;Alex Bangura|LB|71;Daniel van Kaam|CM|70;Mitchell Paulissen|CM|70;Michael Breij|AM|72;Jamie Jacobs|LW|73;Remco Balk|RW|71;Roberts Uldriķis|ST|73"],
 ["Willem II","10","Timon Wellenreuther|GK|75;Damil Dankerlui|RB|71;Freek Heerkens|CB|72;Jordens Peters|CB|72;Pol Llonch|CM|73;Driess Saddiki|CM|72;Mats Köhlert|LW|73;Fran Sol|ST|75;Vangelis Pavlidis|ST|78"]];
 const SQ=RAW.map(([c,e,s])=>({c,e,pl:s.split(";").map(x=>{const[n,p,r]=x.split("|");return{n,p,r:+r,c,e}})}));
+/* Rugnummers: bekende nummers waar ze vaststaan; verder het klassieke nummer per positie (tot midden jaren '90 speelde de Eredivisie met vaste nummers 1-11). */
+const KNOWN_NO={"Johan Cruijff":14,"Dennis Bergkamp":10,"Jari Litmanen":10,"Patrick Kluivert":9,"Luis Suárez":16,"Klaas-Jan Huntelaar":9,"Hakim Ziyech":22,"Dušan Tadić":10,"Matthijs de Ligt":4,"Frenkie de Jong":21,"Donny van de Beek":6,"André Onana":24,"Orkun Kökçü":10,"Santiago Giménez":29,"Sébastien Haller":22,"Edwin van der Sar":1,"Marco van Basten":9,"Ronaldo":9,"Luuk de Jong":9,"Brian Brobbey":9};
+const POSNO={GK:[1,16,22],RB:[2,12,15],CB:[3,4,13,14,24],LB:[5,18,26],CM:[6,8,20,15,16,23],AM:[10,14,18,21],RW:[7,17,27],LW:[11,19,25],ST:[9,19,21,23,29]};
+SQ.forEach(q=>{const used=new Set();q.pl.forEach(p=>{if(KNOWN_NO[p.n]){p.no=KNOWN_NO[p.n];used.add(p.no)}});
+  q.pl.forEach(p=>{if(p.no)return;p.no=(POSNO[p.p]||[]).find(k=>!used.has(k))??[...Array(40)].map((_,i)=>i+1).find(k=>!used.has(k));used.add(p.no)})});
 const FORMS={
 "4-3-3":[["GK",50,90],["LB",15,69],["CB",37,74],["CB",63,74],["RB",85,69],["CM",28,50],["CM",50,55],["CM",72,50],["LW",18,25],["ST",50,17],["RW",82,25]],
 "4-4-2":[["GK",50,90],["LB",15,69],["CB",37,74],["CB",63,74],["RB",85,69],["LW",14,45],["CM",38,51],["CM",62,51],["RW",86,45],["ST",36,19],["ST",64,19]],
@@ -311,21 +322,23 @@ function kitBg(club){const k=KIT[club];if(!k)return"var(--ink)";const c=k.c;
   if(k.t==="solid")return c[0];if(k.t==="band")return`linear-gradient(90deg,${c[0]} 36%,${c[1]} 36% 64%,${c[0]} 64%)`;
   if(k.t==="halves")return`linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)`;if(k.t==="sleeves")return`linear-gradient(90deg,${c[1]} 18%,${c[0]} 18% 82%,${c[1]} 82%)`;
   const w=100/k.n;return`linear-gradient(90deg,${Array.from({length:k.n},(_,i)=>`${c[i%c.length]} ${(i*w).toFixed(1)}% ${((i+1)*w).toFixed(1)}%`).join(",")})`}
-function shirt(club){const k=KIT[club]||{t:"solid",c:["#eef1ff"],r:"#38e1c9"};const id="kc"+(kitN++);const P="M20 2l-18 10 7 13 6-3v32h30V22l6 3 7-13L40 2c-2 5-6 8-10 8s-8-3-10-8z";let g="";
+function shirt(club,no){const k=KIT[club]||{t:"solid",c:["#eef1ff"],r:"#38e1c9"};const id="kc"+(kitN++);const P="M20 2l-18 10 7 13 6-3v32h30V22l6 3 7-13L40 2c-2 5-6 8-10 8s-8-3-10-8z";let g="";
   if(k.t==="solid")g=`<rect width="60" height="56" fill="${k.c[0]}"/>`;
   else if(k.t==="band")g=`<rect width="60" height="56" fill="${k.c[0]}"/><rect x="22" width="16" height="56" fill="${k.c[1]}"/>`;
   else if(k.t==="halves")g=`<rect width="30" height="56" fill="${k.c[0]}"/><rect x="30" width="30" height="56" fill="${k.c[1]}"/>`;
   else if(k.t==="sleeves")g=`<rect width="60" height="56" fill="${k.c[1]}"/><rect x="15" width="30" height="56" fill="${k.c[0]}"/>`;
   else{const w=30/k.n;for(let i=0;i<k.n;i++)g+=`<rect x="${(15+i*w).toFixed(2)}" width="${(w+.2).toFixed(2)}" height="56" fill="${k.c[i%k.c.length]}"/>`;g=`<rect width="60" height="56" fill="${k.c[0]}"/>`+g}
-  return`<svg viewBox="0 0 60 56" aria-hidden="true"><defs><clipPath id="${id}"><path d="${P}"/></clipPath></defs><g clip-path="url(#${id})">${g}</g><path d="${P}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.6"/><path d="M20 2c2 5 6 8 10 8s8-3 10-8" fill="none" stroke="${k.r}" stroke-width="3"/></svg>`}
+  return`<svg viewBox="0 0 60 56" aria-hidden="true"><defs><clipPath id="${id}"><path d="${P}"/></clipPath></defs><g clip-path="url(#${id})">${g}</g><path d="${P}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.6"/><path d="M20 2c2 5 6 8 10 8s8-3 10-8" fill="none" stroke="${k.r}" stroke-width="3"/>${no?`<text x="30" y="46" text-anchor="middle" font-size="27" font-weight="800" font-family="Barlow Condensed,Arial Narrow,Arial,sans-serif" fill="#fff" stroke="#000" stroke-width="3.5" paint-order="stroke">${no}</text>`:""}</svg>`}
 
 const NATS=(()=>{const m={};"DE:Horst Blankenburg,Gerrit Nauber,Timon Wellenreuther,Mats Köhlert|BE:Eric Gerets,Luc Nilis,Nacer Chadli,Toby Alderweireld,Jan Vertonghen,Dries Mertens,Gill Swerts,Moussa Dembélé,Brian Vandenbussche,Arno Verschueren,Siebe Horemans,Marvin Peersman|DK:Ivan Nielsen,Jan Heintze,Søren Lerby,Jesper Olsen,Jon Dahl Tomasson,Nicolai Jørgensen,Christian Eriksen,Magnus Mattsson,Jakob Breum|AT:Franz Hasil,Kurt Welzl,Marc Janko,Gernot Trauner|SE:Ove Kindvall,Petter Hansson,Victor Edvardsen,Fredrik Stenman,Marcus Berg,Simon Tibbling|BR:Ronaldo,Romário,Douglas,Heurelho Gomes,Alex,Eric Botteghin,David Neres,Igor Paixão,Antony,Ari,Afonso Alves,Metinho,Rodrigo Guth|JP:Shinji Ono,Kodai Sano,Koki Ogawa,Ritsu Doan,Koki Saito|CI:Salomon Kalou,Sébastien Haller|VE:Roberto Rosales|CR:Bryan Ruiz|SK:Miroslav Stoch,Dávid Hancko,Albert Rusnák|CH:Blaise Nkufo|FI:Jari Litmanen,Niklas Moisander,Mika Väyrynen,Thomas Lam|NG:Finidi George,Tyronne Ebuehi|KR:Lee Young-pyo,Park Ji-sung|PE:Jefferson Farfán|RS:Mateja Kežman,Dušan Tadić,Miralem Sulejmani,Filip Kostić|MA:Hakim Ziyech,Noussair Mazraoui,Mounir El Hamdaoui|UY:Luis Suárez,Bruno Silva|CO:Santiago Arias|MX:Héctor Moreno,Andrés Guardado,Hirving Lozano,Santiago Giménez,Edson Álvarez|TR:Orkun Kökçü,Burak Yılmaz|CM:André Onana|AR:Lisandro Martínez,Sergio Romero|GH:Mohammed Kudus|AU:Brett Holman|GE:Shota Arveladze|HR:Danijel Pranjić,Alen Halilović|US:Michael Bradley|GR:Georgios Samaras,Vangelis Pavlidis|ID:Jay Idzes,Calvin Verdonk,Nathan Tjoe-A-On|IS:Willum Þór Willumsson|NO:Oliver Edvardsen,Erik Nevland,Joshua Kitolano,Tobias Lauritsen|ES:Iñigo Córdoba,Pol Llonch,Fran Sol|SL:Gibril Sankoh,Alex Bangura|SI:Tim Matavž|PT:Ivo Pinto,João Virgínia|FR:Mouhamed Belkheir|NZ:Ryan Thomas|IE:Troy Parrott|SR:Sheraldo Becker,Damil Dankerlui|RU:Dmitri Bulykin|LV:Roberts Uldriķis".split("|").forEach(s=>{const[k,v]=s.split(":");v.split(",").forEach(n=>m[n]=k)});return m})();
-const LAND={"NL":"Nederland","DE":"Duitsland","BE":"België","DK":"Denemarken","AT":"Oostenrijk","SE":"Zweden","BR":"Brazilië","JP":"Japan","CI":"Ivoorkust","VE":"Venezuela","CR":"Costa Rica","SK":"Slowakije","CH":"Zwitserland","FI":"Finland","NG":"Nigeria","KR":"Zuid-Korea","PE":"Peru","RS":"Servië","MA":"Marokko","UY":"Uruguay","CO":"Colombia","MX":"Mexico","TR":"Turkije","CM":"Kameroen","AR":"Argentinië","GH":"Ghana","AU":"Australië","GE":"Georgië","HR":"Kroatië","US":"Verenigde Staten","GR":"Griekenland","ID":"Indonesië","IS":"IJsland","NO":"Noorwegen","ES":"Spanje","SL":"Sierra Leone","SI":"Slovenië","PT":"Portugal","FR":"Frankrijk","NZ":"Nieuw-Zeeland","IE":"Ierland","SR":"Suriname","RU":"Rusland","LV":"Letland"};
+const LAND0={"NL":"Nederland","DE":"Duitsland","BE":"België","DK":"Denemarken","AT":"Oostenrijk","SE":"Zweden","BR":"Brazilië","JP":"Japan","CI":"Ivoorkust","VE":"Venezuela","CR":"Costa Rica","SK":"Slowakije","CH":"Zwitserland","FI":"Finland","NG":"Nigeria","KR":"Zuid-Korea","PE":"Peru","RS":"Servië","MA":"Marokko","UY":"Uruguay","CO":"Colombia","MX":"Mexico","TR":"Turkije","CM":"Kameroen","AR":"Argentinië","GH":"Ghana","AU":"Australië","GE":"Georgië","HR":"Kroatië","US":"Verenigde Staten","GR":"Griekenland","ID":"Indonesië","IS":"IJsland","NO":"Noorwegen","ES":"Spanje","SL":"Sierra Leone","SI":"Slovenië","PT":"Portugal","FR":"Frankrijk","NZ":"Nieuw-Zeeland","IE":"Ierland","SR":"Suriname","RU":"Rusland","LV":"Letland"};
+const LAND={...LAND0,RO:"Roemenië",EN:"Engeland"};
 function flagSVG(c){const W=30,H=20;let g="";const hs=cs=>cs.map((x,i)=>`<rect y="${(H/cs.length*i).toFixed(2)}" width="${W}" height="${(H/cs.length+.05).toFixed(2)}" fill="${x}"/>`).join("");
   const vs=cs=>cs.map((x,i)=>`<rect x="${(W/cs.length*i).toFixed(2)}" width="${(W/cs.length+.05).toFixed(2)}" height="${H}" fill="${x}"/>`).join("");
   const nord=(b,c1,c2)=>`<rect width="30" height="20" fill="${b}"/><rect x="8" width="6" height="20" fill="${c1}"/><rect y="7" width="30" height="6" fill="${c1}"/>`+(c2?`<rect x="9.5" width="3" height="20" fill="${c2}"/><rect y="8.5" width="30" height="3" fill="${c2}"/>`:"");
   const star=(x,y,r,f)=>{let p="";for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,q=i%2?r*.42:r;p+=(i?"L":"M")+(x+q*Math.cos(a)).toFixed(2)+" "+(y+q*Math.sin(a)).toFixed(2)}return`<path d="${p}Z" fill="${f}"/>`};
   switch(c){
+  case"RO":g=vs(["#002b7f","#fcd116","#ce1126"]);break;case"EN":g='<rect width="30" height="20" fill="#fff"/><rect x="13" width="4" height="20" fill="#ce1124"/><rect y="8" width="30" height="4" fill="#ce1124"/>';break;
   case"NL":g=hs(["#ae1c28","#fff","#21468b"]);break;case"DE":g=hs(["#000","#dd0000","#ffce00"]);break;case"BE":g=vs(["#000","#fdda24","#ef3340"]);break;
   case"DK":g=nord("#c8102e","#fff");break;case"SE":g=nord("#006aa7","#fecc00");break;case"FI":g=nord("#fff","#002f6c");break;case"NO":g=nord("#ba0c2f","#fff","#00205b");break;case"IS":g=nord("#02529c","#fff","#dc1e35");break;
   case"AT":g=hs(["#c8102e","#fff","#c8102e"]);break;case"CI":g=vs(["#f77f00","#fff","#009e60"]);break;case"VE":g=hs(["#ffcc00","#00247d","#cf142b"]);break;
@@ -358,10 +371,63 @@ const FLC={};function fl(n){const c=NATS[n]||"NL";return`<span class="fl" title=
 const NL={GK:"K",LB:"LB",CB:"CV",RB:"RB",CM:"CM",AM:"AM",LW:"LV",RW:"RV",ST:"SP"};
 const OPP=[["PSV",80],["Ajax",78],["Feyenoord",78],["AZ",75],["FC Twente",74],["FC Utrecht",72],["Go Ahead Eagles",69],["NEC",69],["sc Heerenveen",69],["FC Groningen",67],["Sparta Rotterdam",66],["Fortuna Sittard",65],["PEC Zwolle",65],["Excelsior",63],["ADO Den Haag",63],["Willem II",63],["Telstar",62],["SC Cambuur",62]];
 const G={GK:"g",CB:"d",LB:"d",RB:"d",CM:"m",AM:"m",LW:"a",RW:"a",ST:"a"};
-function fit(p,s){if(p===s)return 1;if(p==="GK"||s==="GK")return .4;
-  const pair=p+s;if(/^(LBRB|RBLB)$/.test(pair))return .92;if(G[p]==="d"&&G[s]==="d")return .88;
-  if((p==="AM"&&s==="CM")||(p==="CM"&&s==="AM"))return .94;if((p==="LW"&&s==="RW")||(p==="RW"&&s==="LW"))return .93;
-  if((p==="AM"||G[p]==="a")&&(s==="AM"||G[s]==="a"))return .9;if(G[p]==="m"&&G[s]==="d")return .8;if(G[p]==="d"&&G[s]==="m")return .8;return .75}
+const FIT={
+ GK:{CB:.35,LB:.35,RB:.35,CM:.35,AM:.35,LW:.35,RW:.35,ST:.35},
+ CB:{GK:.3,LB:.88,RB:.88,CM:.8,AM:.65,LW:.6,RW:.6,ST:.6},
+ LB:{GK:.3,RB:.95,CB:.88,CM:.8,AM:.72,LW:.85,RW:.78,ST:.65},
+ RB:{GK:.3,LB:.95,CB:.88,CM:.8,AM:.72,LW:.78,RW:.85,ST:.65},
+ CM:{GK:.3,CB:.82,LB:.8,RB:.8,AM:.95,LW:.84,RW:.84,ST:.8},
+ AM:{GK:.3,CB:.6,LB:.7,RB:.7,CM:.93,LW:.92,RW:.92,ST:.9},
+ LW:{GK:.3,CB:.55,LB:.78,RB:.7,CM:.82,AM:.92,RW:.96,ST:.9},
+ RW:{GK:.3,CB:.55,LB:.7,RB:.78,CM:.82,AM:.92,LW:.96,ST:.9},
+ ST:{GK:.3,CB:.55,LB:.62,RB:.62,CM:.8,AM:.92,LW:.9,RW:.9}};
+function fit(p,s){return p===s?1:(FIT[p]&&FIT[p][s])||.6}
+/* Trainers: alleen coaches met Eredivisie-verleden. Cijfer volgt hun prijzen in Nederland; de boost blijft klein (max +2, +0,5 als hij de club van 3+ van je spelers kent). */
+const COACH=[
+["Rinus Michels","NL",92,"a","Ajax","Ajax: 4× kampioen, Europacup I 1971"],
+["Louis van Gaal","NL",92,"b","Ajax,AZ","Ajax: 3× kampioen, Champions League 1995 · AZ: kampioen 2009"],
+["Guus Hiddink","NL",91,"b","PSV","PSV: 6× kampioen, Europacup I 1988"],
+["Ștefan Kovács","RO",90,"a","Ajax","Ajax: 2× kampioen, 2× Europacup I"],
+["Ernst Happel","AT",89,"b","Feyenoord","Feyenoord: Europacup I en wereldbeker 1970"],
+["Erik ten Hag","NL",88,"a","Ajax,FC Utrecht","Ajax: 3× kampioen, halve finale Champions League 2019"],
+["Arne Slot","NL",87,"a","Feyenoord,AZ","Feyenoord: kampioen 2023, finale Conference League"],
+["Peter Bosz","NL",86,"a","Ajax,PSV","PSV: kampioen 2024 (91 punten) · Ajax: finale Europa League"],
+["Kees Rijvers","NL",85,"b","PSV","PSV: 3× kampioen, UEFA Cup 1978"],
+["Johan Cruijff","NL",85,"a","Ajax","Ajax: Europacup II 1987, 2× beker"],
+["Frank de Boer","NL",85,"a","Ajax","Ajax: 4× kampioen op rij (2011-2014)"],
+["Wiel Coerver","NL",84,"a","Feyenoord","Feyenoord: kampioen en UEFA Cup 1974"],
+["Leo Beenhakker","NL",84,"b","Ajax,Feyenoord","Ajax: kampioen 1980 en 1990 · Feyenoord: kampioen 1999"],
+["Phillip Cocu","NL",84,"b","PSV","PSV: 3× kampioen (2015, 2016, 2018)"],
+["Ronald Koeman","NL",83,"b","Ajax,PSV,Feyenoord","Ajax: kampioen 2002 en 2004 · PSV: kampioen 2007"],
+["Bobby Robson","EN",83,"b","PSV","PSV: kampioen 1991 en 1992"],
+["Dick Advocaat","NL",82,"d","PSV","PSV: kampioen 1997"],
+["Bert van Marwijk","NL",82,"d","Feyenoord","Feyenoord: UEFA Cup 2002, beker 2008"],
+["Steve McClaren","EN",82,"b","FC Twente","FC Twente: kampioen 2010"],
+["Giovanni van Bronckhorst","NL",82,"b","Feyenoord","Feyenoord: kampioen 2017, 2× beker"],
+["Thijs Libregts","NL",80,"b","Feyenoord","Feyenoord: kampioen en beker 1984"],
+["Huub Stevens","NL",79,"d","PSV","PSV: kampioen 2008"],
+["Aad de Mos","NL",79,"b","Ajax,PSV","Ajax: kampioen 1985"],
+["Jan Reker","NL",78,"b","PSV","PSV: kampioen 1986"],
+["Roger Schmidt","DE",78,"a","PSV","PSV: beker 2022, aanvallend pressievoetbal"],
+["Co Adriaanse","NL",78,"a","AZ,Willem II,Ajax","AZ: halve finale UEFA Cup 2005 · Willem II naar de Champions League"],
+["Martin Jol","NL",77,"a","Ajax","Ajax: beker 2010"],
+["Foppe de Haan","NL",76,"b","sc Heerenveen","sc Heerenveen: 2e in 2000, Champions League"],
+["Henk ten Cate","NL",76,"a","Ajax","Ajax: beker 2007"],
+["Fred Rutten","NL",75,"b","FC Twente,PSV","FC Twente: beker 2001"],
+["Foeke Booy","NL",74,"b","FC Utrecht","FC Utrecht: beker 2003 en 2004"],
+["Gertjan Verbeek","NL",73,"a","sc Heerenveen,AZ","sc Heerenveen: vast in de top 5, aanvallend"],
+["Ron Jans","NL",72,"a","FC Groningen","FC Groningen: 8 seizoenen, naar Europa"]].map(([n,cc,r,st,cl,txt])=>({n,cc,r,st,cl:cl.split(","),txt}));
+const STYLE={a:"Aanvallend",b:"Balans",d:"Verdedigend"};
+function coachBoost(ci,picks){const c=COACH[ci];if(!c)return null;const b=Math.max(0,Math.min(2,(c.r-74)/9));
+  const cnt={};picks.filter(Boolean).forEach(p=>cnt[p.c]=(cnt[p.c]||0)+1);const knows=c.cl.some(x=>(cnt[x]||0)>=3);const k=knows?.5:0;
+  const att=c.st==="a"?b:c.st==="d"?b*.5:b*.8,def=c.st==="d"?b:c.st==="a"?b*.5:b*.8;
+  return{att:att+k,def:def+k,ovr:(att+def)/2+k,knows}}
+function coachOpts(){if(S.on){const r=mul(hsh(S.on.code+"#"+S.on.game+"#coach"));const a=COACH.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3).sort((x,y)=>x-y)}
+  const a=COACH.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3).sort((x,y)=>x-y)}
+function flc(cc){return`<span class="fl" title="${LAND[cc]||""}" role="img" aria-label="${LAND[cc]||""}">${FLC[cc]??=flagSVG(cc)}</span>`}
+function coachHTML(){if(!S.copts)S.copts=coachOpts();const sel=S.coach;
+  return`<h2>Kies je trainer</h2><p class="note">Drie trainers uit de Eredivisie-geschiedenis. Een betere trainer geeft je team een kleine boost (max +2). Kent hij de club van 3 of meer van je spelers? Dan nog +0,5.</p>
+  <div class="coaches">${S.copts.map(i=>{const c=COACH[i],b=coachBoost(i,S.picks);return`<button class="coach${sel===i?" sel":""}" data-coach="${i}" aria-pressed="${sel===i}"><span class="cr">${S.hard?"?":c.r}</span><span class="cn">${flc(c.cc)}${esc(c.n)}<small>${STYLE[c.st]} · ${esc(c.txt)}</small></span><span class="cb">${S.hard?"":"+"+b.ovr.toFixed(1).replace(".",",")}${b.knows?`<small>kent de club</small>`:""}</span></button>`}).join("")}</div>`}
 let S;
 const SKIN="nacht";
 const SKINS={
@@ -373,21 +439,22 @@ wit:{nm:"Stadionwit",cs:"light",bg:"#f2f0e9",deep:"#e3e0d6",card:"#ffffff",pitch
 function skin(k){const t=SKINS[k]||SKINS.gras;const r=document.documentElement.style;for(const v of["bg","deep","card","pitch","pitch2","ink","mute","or","on"])r.setProperty("--"+v,t[v]);r.setProperty("color-scheme",t.cs);document.querySelector('meta[name=theme-color]')?.setAttribute("content",t.bg)}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function fresh(){return{last:-1,form:"4-3-3",picks:Array(11).fill(null),cur:-1,sel:null,rot:0,respin:1,hard:false,phase:"home",season:null,spinning:false}}
+function fresh(){return{coach:null,copts:null,last:-1,form:"4-3-3",picks:Array(11).fill(null),cur:-1,sel:null,rot:0,respin:1,hard:false,phase:"home",season:null,spinning:false}}
 function best(){try{return JSON.parse(localStorage.getItem("ongeslagen-best")||"null")}catch(e){return null}}
 function stats(){try{return JSON.parse(localStorage.getItem("draftday-stats")||"null")||{n:0,t:0,u:0,p:0,top:0}}catch(e){return{n:0,t:0,u:0,p:0,top:0}}}
 function saveStats(me,pos,ovr){try{const s=stats();s.n++;if(pos===1)s.t++;if(me.l===0)s.u++;if(me.w===34)s.p++;s.top=Math.max(s.top,ovr);localStorage.setItem("draftday-stats",JSON.stringify(s))}catch(e){}}
 function saveBest(r){try{const b=best();if(!b||r.pts>b.pts)localStorage.setItem("ongeslagen-best",JSON.stringify(r))}catch(e){}}
-function team(form=S.form,picks=S.picks){const sl=FORMS[form];const ps=picks.map((p,i)=>p?{...p,ef:p.r*fit(p.p,sl[i][0]),s:sl[i][0]}:null).filter(Boolean);
+function team(form=S.form,picks=S.picks,coach=S.coach){const sl=FORMS[form];const ps=picks.map((p,i)=>p?{...p,ef:p.r*fit(p.p,sl[i][0]),s:sl[i][0]}:null).filter(Boolean);
   if(!ps.length)return null;const cnt={};ps.forEach(p=>cnt[p.c]=(cnt[p.c]||0)+1);
   const chem=Math.min(4,ps.filter(p=>cnt[p.c]>1).length*.4);
   const avg=f=>{const a=ps.filter(f);return a.length?a.reduce((x,p)=>x+p.ef,0)/a.length:60};
   const gk=avg(p=>p.s==="GK"),df=avg(p=>G[p.s]==="d"),md=avg(p=>G[p.s]==="m"),at=avg(p=>G[p.s]==="a");
   const all=ps.reduce((x,p)=>x+p.ef,0)/ps.length;
-  return{ovr:Math.round(all+chem),chem,att:.6*at+.4*md+chem,def:.3*gk+.45*df+.25*md+chem}}
+  const cb=coach!=null?coachBoost(coach,picks):null;
+  return{ovr:Math.round(all+chem+(cb?cb.ovr:0)),chem,cb,att:.6*at+.4*md+chem+(cb?cb.att:0),def:.3*gk+.45*df+.25*md+chem+(cb?cb.def:0)}}
 function slotsHTML(form,picks,hard,ro){return FORMS[form].map(([pos,x,y],i)=>{const p=picks[i];const tg=!ro&&S.sel&&!p;
     const off=p&&p.p!==pos;
-    return`<${ro?"div":"button"} class="slot${ro?" ro":""}${p?" full":""}${off?" off":""}${tg?" target":""}" style="left:${x}%;top:${y}%" ${ro?"":`data-i="${i}" ${p||!S.sel?"tabindex=-1":""}`} aria-label="${NL[pos]}${p?": "+esc(p.n):" leeg"}"><span class="dot"${p?` style="background:${kitBg(p.c)}"`:""}>${p?`<i>${hard?NL[p.p]:Math.round(p.r*fit(p.p,pos))}</i>`:NL[pos]}</span>${p?`<span class="nm">${fl(p.n)}${esc(p.n)}</span>`:`<span class="ps">${NL[pos]}</span>`}</${ro?"div":"button"}>`}).join("")}
+    return`<${ro?"div":"button"} class="slot${ro?" ro":""}${p?" full":""}${off?" off":""}${tg?" target":""}" style="left:${x}%;top:${y}%" ${ro?"":`data-i="${i}" ${p||!S.sel?"tabindex=-1":""}`} aria-label="${NL[pos]}${p?": "+esc(p.n):" leeg"}"><span class="dot"${p?` style="background:${kitBg(p.c)}"`:""}>${p?`${p.no?`<em class="no">${p.no}</em>`:""}<i>${hard?NL[p.p]:Math.round(p.r*fit(p.p,pos))}</i>`:NL[pos]}</span>${p?`<span class="nm">${fl(p.n)}${esc(p.n)}</span>`:`<span class="ps">${NL[pos]}</span>`}</${ro?"div":"button"}>`}).join("")}
 const PITCH_SVG=document.querySelector("#pitch svg.lines").outerHTML;
 function render(){const sl=FORMS[S.form];const t=team();
   $("sPick").textContent=S.picks.filter(Boolean).length+"/11";
@@ -396,7 +463,7 @@ function render(){const sl=FORMS[S.form];const t=team();
   $("slots").innerHTML=slotsHTML(S.form,S.picks,S.hard,false);
   const draft=S.phase==="draft";
   const H=S.phase==="home",M=S.phase==="menu";$("home").hidden=!H;$("menu").hidden=!M;document.querySelector("header").hidden=H||M;document.querySelector("main").hidden=H||M;if(M)$("mBody").innerHTML=menuHTML();if(H){const b2=best();$("hBest").innerHTML=b2?`Jouw beste seizoen: <b>${b2.w}-${b2.d}-${b2.l}</b>`:"";}
-  $("setupP").hidden=S.phase!=="setup";if(S.phase==="setup")$("setupP").innerHTML=setupHTML();$("drawP").hidden=!draft;$("squadP").hidden=!draft||S.picks.every(Boolean);$("setP").hidden=S.phase==="setup";
+  $("setupP").hidden=S.phase!=="setup";if(S.phase==="setup")$("setupP").innerHTML=setupHTML();$("drawP").hidden=!draft;$("squadP").hidden=!draft;$("setP").hidden=S.phase==="setup";
   $("seasonP").innerHTML=S.phase==="season"&&S.season?seasonHTML():"";
   skin(SKIN);
   if(draft)renderDraft();pushPres()}
@@ -416,11 +483,12 @@ function menuHTML(){const v=S.view||"hub";
   return`${top}<div class="rules"><h2 class="mh">Hoe werkt het</h2>
   <h3>1. Voor de start</h3><p>Kies een formatie (4-3-3, 4-4-2, 4-2-3-1 of 3-4-3) en een niveau. Bij Moeilijk zie je de cijfers pas in het seizoen. Na de start ligt dit vast.</p>
   <h3>2. De loting</h3><p>Elke loting geeft een club uit een tijdperk, zoals Feyenoord 1970. Daaruit kies je één speler. Eén keer per potje mag je opnieuw loten.</p>
-  <h3>3. Posities</h3><p>Zet spelers op hun eigen positie. Een vleugelspeler in de spits gaat nog, een verdediger op het middenveld kost meer, een keeper in het veld is rampzalig.</p>
+  <h3>3. Posities</h3><p>Zet spelers op hun eigen positie. Op een verwante plek verliezen ze een beetje, zoals een spits als aanvallende middenvelder (−8%) of een linksback rechts (−5%). Op een plek die er niets mee te maken heeft, kost het veel: een spits als centrale verdediger verliest 45%, een keeper in het veld 65%.</p>
   <h3>4. Chemie</h3><p>Spelers van dezelfde club versterken elkaar: tot +4 op je teamcijfer.</p>
-  <h3>5. Het seizoen</h3><p>Je elftal speelt 34 wedstrijden tegen de Eredivisie-clubs. Aanval, verdediging en keeper bepalen de kansen. 34-0 is het perfecte seizoen.</p></div>`}
+  <h3>5. De trainer</h3><p>Na je elf spelers kies je uit drie trainers die in de Eredivisie hebben gewerkt. Hoe meer ze in Nederland wonnen, hoe groter de boost, maar nooit meer dan +2. Een trainer die de club van 3 of meer van je spelers kent, geeft nog +0,5 extra.</p>
+  <h3>6. Het seizoen</h3><p>Je elftal speelt 34 wedstrijden tegen de Eredivisie-clubs. Aanval, verdediging en keeper bepalen de kansen. 34-0 is het perfecte seizoen.</p></div>`}
 function dbList(){const q=(S.dbq||"").toLowerCase();const seen=new Set();const rows=SQ.flatMap(sq=>sq.pl).filter(p=>(!q||p.n.toLowerCase().includes(q))&&(!S.dbc||p.c===S.dbc)&&(!S.dbp||p.p===S.dbp)).sort((a,b)=>b.r-a.r);
-  return`<p class="muted" style="margin:0 0 10px">${rows.length} spelerskaarten (een speler kan bij meerdere clubs of tijdperken staan)</p><div class="dbl">${rows.slice(0,300).map(p=>`<div class="dbr"><span class="ks">${shirt(p.c)}</span><span class="pn">${fl(p.n)}${esc(p.n)}<small>${NL[p.p]} · ${esc(p.c)} · ${ERAS[p.e]}</small></span><span class="r">${p.r}</span></div>`).join("")||'<p class="muted">Geen spelers gevonden.</p>'}</div>`}
+  return`<p class="muted" style="margin:0 0 10px">${rows.length} spelerskaarten (een speler kan bij meerdere clubs of tijdperken staan)</p><div class="dbl">${rows.slice(0,300).map(p=>`<div class="dbr"><span class="ks">${shirt(p.c,p.no)}</span><span class="pn">${fl(p.n)}${esc(p.n)}<small>${NL[p.p]} · ${esc(p.c)} · ${ERAS[p.e]}</small></span><span class="r">${p.r}</span></div>`).join("")||'<p class="muted">Geen spelers gevonden.</p>'}</div>`}
 function setupHTML(){return`<div class="row" style="justify-content:space-between"><h2>Nieuw potje</h2><button class="back" data-go="menu">← Menu</button></div><p class="muted" style="margin:4px 0 0">Kies je formatie en niveau. Na de start ligt dit vast tot het einde van het seizoen.</p>
   <h3 class="lbl">Formatie</h3><div class="opts">${Object.keys(FORMS).map(f=>`<button class="opt${f===S.form?" on":""}" data-form="${f}" aria-pressed="${f===S.form}">${f}</button>`).join("")}</div>
   <h3 class="lbl">Niveau</h3><div class="opts two"><button class="opt${!S.hard?" on":""}" data-mode="n" aria-pressed="${!S.hard}">Normaal<small>Ratings zichtbaar</small></button><button class="opt${S.hard?" on":""}" data-mode="h" aria-pressed="${S.hard}">Moeilijk<small>Ratings verborgen tot het seizoen</small></button></div>
@@ -441,18 +509,20 @@ function renderDraft(){const n=S.picks.filter(Boolean).length,done=n===11,sq=S.c
   let r;
   const op=S.on?oppP():null;
   if(done&&S.on&&S.on.wait)r=`<div class="club">Wachten…</div><p class="muted">${op?esc(nickOf(op))+" is nog bezig ("+(+op.presence.n||0)+"/11).":"Je tegenstander is niet meer in de kamer."}</p>`;
+  else if(done&&S.coach==null)r=`<div class="club">Kies je trainer</div><p class="muted">Je elftal staat. Kies hieronder nog een trainer.</p>`;
   else if(done)r=`<div class="club">Klaar!</div><p class="muted">${S.on?"Je elftal is compleet. Zodra jullie allebei klaar zijn, begint het seizoen.":"Je elftal is compleet. Tijd voor 34 wedstrijden."}</p>`;
   else if(S.spinning)r=`<div class="club">De loting loopt…</div><p class="muted">Welke club en welk tijdperk wordt het?</p>`;
   else if(sq){r=`<div class="${S.landed?"pop":""}"><div class="badge">${esc(CLUBS[sq.c])}</div><div class="club">${esc(sq.c)}</div><div class="era">${ERAS[sq.e]}</div></div>`}
   else r=`<div class="club">Tijd voor de loting</div><p class="muted">Je krijgt een club uit een tijdperk. Daaruit kies je één speler.</p>`;
   $("result").innerHTML=r;
-  $("btns").innerHTML=done?(S.on?(S.on.wait?(op?"":`<button class="go" id="oSolo">Speel alleen verder</button>`):`<button class="go" id="play">Klaar, speel het seizoen</button>`):`<button class="go" id="play">Speel het seizoen</button>`):`<button class="go" id="spin" ${canSpin?"":"disabled"}>Loot</button><button id="re" ${!sq||S.respin<1||S.spinning||S.sel?"disabled":""}>Opnieuw loten (${S.respin}×)</button>`;
-  if(!sq||done){$("squadP").innerHTML=`<h2>Selectie</h2><p class="muted" style="margin:6px 0 0">Doe eerst de loting. Hier verschijnen dan de spelers van die club.</p>`;return}
+  $("btns").innerHTML=done?(S.on?(S.on.wait?(op?"":`<button class="go" id="oSolo">Speel alleen verder</button>`):`<button class="go" id="play" ${S.coach==null?"disabled":""}>Klaar, speel het seizoen</button>`):`<button class="go" id="play" ${S.coach==null?"disabled":""}>Speel het seizoen</button>`):`<button class="go" id="spin" ${canSpin?"":"disabled"}>Loot</button><button id="re" ${!sq||S.respin<1||S.spinning||S.sel?"disabled":""}>Opnieuw loten (${S.respin}×)</button>`;
+  if(done){$("squadP").innerHTML=(S.on&&S.on.wait)?coachDone():coachHTML();return}
+  if(!sq){$("squadP").innerHTML=`<h2>Selectie</h2><p class="muted" style="margin:6px 0 0">Doe eerst de loting. Hier verschijnen dan de spelers van die club.</p>`;return}
   const bs=S.sel?bestSlot(S.sel):null;
   $("squadP").innerHTML=`<div class="row" style="justify-content:space-between"><h2>Selectie ${esc(sq.c)} <span class="muted">${ERAS[sq.e]}</span></h2>${S.sel?`<button class="go" id="auto">Zet op ${NL[bs.pos]}</button>`:""}</div>
   <p class="note">${S.sel?`<b>${esc(S.sel.n)}</b> gekozen. Tik een oplichtende plek op het veld, of gebruik de knop.`:"Kies één speler. Spelers van dezelfde club geven chemie-bonus."}</p>
   <div class="squad">${sq.pl.map((p,k)=>{const u=used.has(p.n);const f=bestSlot(p).f;
-    return`<button class="pl${S.sel&&S.sel.n===p.n?" sel":""}" data-k="${k}" ${u?"disabled":""}><span class="ks">${shirt(p.c)}</span><span class="pn">${fl(p.n)}${esc(p.n)}<small>${NL[p.p]}${u?" · al gekozen":f<1?" · geen vrije "+NL[p.p]+"-plek":""}</small></span><span class="r">${S.hard?"?":p.r}</span></button>`}).join("")}</div>`}
+    return`<button class="pl${S.sel&&S.sel.n===p.n?" sel":""}" data-k="${k}" ${u?"disabled":""}><span class="ks">${shirt(p.c,p.no)}</span><span class="pn">${fl(p.n)}${esc(p.n)}<small>${NL[p.p]}${u?" · al gekozen":f<1?" · geen vrije "+NL[p.p]+"-plek":""}</small></span><span class="r">${S.hard?"?":p.r}</span></button>`}).join("")}</div>`}
 const TH=92,ERAK=Object.keys(ERAS);
 function clubTile(c){return`<div class="tile era">${esc(CLUBS[c])}<small>${esc(c)}</small></div>`}
 function eraTile(e){return`<div class="tile era">${ERAS[e]}<small>${ERAR[e]}</small></div>`}
@@ -478,7 +548,7 @@ function gx(d){return Math.exp(d/(d>0?36:18))}
 function match(ha,hd,aa,ad){return[pois(1.65*gx(ha-ad)),pois(1.25*gx(aa-hd))]}
 const GW={ST:7,LW:4.2,RW:4.2,AM:3.6,CM:1.4,LB:.55,RB:.55,CB:.75,GK:0},AW={AM:6,LW:5.5,RW:5.5,CM:3.6,ST:3,LB:2.7,RB:2.7,CB:.5,GK:.15},YC={GK:.03,CB:.17,LB:.15,RB:.15,CM:.19,AM:.1,LW:.08,RW:.08,ST:.09};
 function pickW(xs,wf,skip){const ws=xs.map(x=>x.n===skip?0:wf(x));const t=ws.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<xs.length;i++){r-=ws[i];if(r<=0)return xs[i]}return xs[0]}
-function xiList(form=S.form,picks=S.picks){const sl=FORMS[form];return picks.map((p,i)=>p&&{n:p.n,c:p.c,p:p.p,s:sl[i][0],ef:p.r*fit(p.p,sl[i][0])}).filter(Boolean)}
+function xiList(form=S.form,picks=S.picks){const sl=FORMS[form];return picks.map((p,i)=>p&&{n:p.n,c:p.c,no:p.no,p:p.p,s:sl[i][0],ef:p.r*fit(p.p,sl[i][0])}).filter(Boolean)}
 function playerMatch(xi,ps,m){const sc=[];
   const on=xi.filter(x=>{const P=ps[x.n],gk=x.s==="GK";if(P.out>0){P.out--;return false}
     if(Math.random()<(gk?.012:.03)){P.out=Math.random()<.5?0:1+Math.floor(Math.random()*4);return false}
@@ -498,7 +568,7 @@ function league(mine){const pool=OPP.map(([n,s])=>({n,a:s,d:s}));const outs=[];f
     if(H.k)H.gm.push({o:A.n,h:1,f:x,g:y,vs:A.k||""});if(A.k)A.gm.push({o:H.n,h:0,f:y,g:x,vs:H.k||""})}
   for(const c of mine){const m=c.gm;for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[m[i],m[j]]=[m[j],m[i]]}}
   clubs.sort((p,q)=>q.pts-p.pts||(q.gf-q.ga)-(p.gf-p.ga)||q.gf-p.gf);return{clubs,outs}}
-function finishSeason(clubs,me,extra,ovr){const xi=xiList(),ps={};xi.forEach(x=>ps[x.n]={n:x.n,c:x.c,s:x.s,g:0,a:0,cs:0,rs:0,ap:0,yc:0,rc:0,out:0});
+function finishSeason(clubs,me,extra,ovr){const xi=xiList(),ps={};xi.forEach(x=>ps[x.n]={n:x.n,c:x.c,no:x.no,s:x.s,g:0,a:0,cs:0,rs:0,ap:0,yc:0,rc:0,out:0});
   const mine=me.gm;mine.forEach(m=>{m.sc=playerMatch(xi,ps,m)});
   S.season={tab:clubs.map(c=>({n:c.n,w:c.w,d:c.dr,l:c.l,gf:c.gf,ga:c.ga,pts:c.pts,me:c===me?1:0,opp:c.k&&c!==me?1:0})),games:mine,pos:clubs.indexOf(me)+1,shown:0,ps:Object.values(ps),...extra};
   S.phase="season";saveBest({w:me.w,d:me.dr,l:me.l,pts:me.pts});saveStats(me,clubs.indexOf(me)+1,ovr);render();reveal()}
@@ -519,10 +589,10 @@ function statsHTML(s){if(!s.ps)return"";const P=s.ps.map(p=>({...p,ap:p.ap??34,y
   const by=(f)=>[...P].sort((a,b)=>f(b)-f(a))[0];const ts=by(p=>p.g+p.a/100),ta=by(p=>p.a+p.g/100),mvp=by(p=>p.ap>=12?p.avg:p.avg-5),gk=P.find(p=>p.s==="GK")||by(p=>p.cs);
   let run=0,best=0,big=null;for(const m of s.games){if(m.f>m.g){run++;best=Math.max(best,run)}else run=0;if(m.f>m.g&&(!big||m.f-m.g>big.f-big.g))big=m}
   const gf=s.games.reduce((a,m)=>a+m.f,0),ga=s.games.reduce((a,m)=>a+m.g,0),cs=s.games.filter(m=>m.g===0).length;
-  const card=(t,p,v)=>`<div class="aw"><div class="awt">${t}</div><div class="awp"><span class="ks">${shirt(p.c)}</span><span><b>${fl(p.n)}${esc(p.n)}</b><small>${esc(p.c)}</small></span></div><div class="awv">${v}</div></div>`;
+  const card=(t,p,v)=>`<div class="aw"><div class="awt">${t}</div><div class="awp"><span class="ks">${shirt(p.c,p.no)}</span><span><b>${fl(p.n)}${esc(p.n)}</b><small>${esc(p.c)}</small></span></div><div class="awv">${v}</div></div>`;
   return`<h2 style="margin-top:22px">Seizoensstatistieken</h2>
   <div class="awards">${card("Topscorer",ts,ts.g+" goals")}${card("Meeste assists",ta,ta.a+" assists")}${card("Speler van het seizoen",mvp,"gem. "+mvp.avg.toFixed(1))}${card("Keeper",gk,gk.cs+" clean sheet"+(gk.cs===1?"":"s"))}</div>
-  <div class="tstats"><div><b>${gf}</b>goals voor</div><div><b>${ga}</b>goals tegen</div><div><b>${cs}</b>clean sheets</div><div><b>${best}</b>zeges op rij</div><div><b>${big?(big.h?big.f+"-"+big.g:big.g+"-"+big.f):"–"}</b>grootste zege${big?" ("+esc(big.o)+")":""}</div></div>
+  <div class="tstats">${COACH[S.coach]?`<div><b style="font-size:22px">${flc(COACH[S.coach].cc)}${esc(COACH[S.coach].n)}</b>trainer (+${(team().cb?team().cb.ovr:0).toFixed(1).replace(".",",")})</div>`:""}<div><b>${gf}</b>goals voor</div><div><b>${ga}</b>goals tegen</div><div><b>${cs}</b>clean sheets</div><div><b>${best}</b>zeges op rij</div><div><b>${big?(big.h?big.f+"-"+big.g:big.g+"-"+big.f):"–"}</b>grootste zege${big?" ("+esc(big.o)+")":""}</div></div>
   <div class="scroll"><table class="pst"><thead><tr><th>Pos</th><th>Speler</th><th>Wedstr.</th><th>Goals</th><th>Assists</th><th>Kaarten</th><th>Clean sh.</th><th>Cijfer</th></tr></thead><tbody>${[...P].sort((a,b)=>b.g-a.g||b.a-a.a).map(p=>`<tr><td>${NL[p.s]}</td><td><span class="pcell"><span class="ks sm">${shirt(p.c)}</span>${fl(p.n)}${esc(p.n)}</span></td><td>${p.ap}</td><td>${p.g}</td><td>${p.a}</td><td><span class="yc">${p.yc}</span>${p.rc?' <span class="rc">'+p.rc+'</span>':""}</td><td>${["GK","CB","LB","RB"].includes(p.s)?p.cs:"–"}</td><td><b>${p.avg.toFixed(1)}</b></td></tr>`).join("")}</tbody></table></div>`}
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="oNick"){NET.nick=t.value.slice(0,18);try{localStorage.setItem("draftday-nick",t.value.slice(0,18))}catch(_){}return}if(t.id==="oCode"){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);return}if(t.id==="dbQ")S.dbq=t.value;else if(t.id==="dbC")S.dbc=t.value;else if(t.id==="dbP")S.dbp=t.value;else return;$("dbList").innerHTML=dbList()});
 document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]");if(!el||el.disabled)return;
@@ -542,6 +612,7 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.id==="oReady"){S.on.ready=!S.on.ready;render();checkStart()}
   else if(el.id==="oLeave"){S.on=null;render()}
   else if(el.id==="oSolo"){S.on=null;play()}
+  else if(el.dataset.coach!=null){if(S.phase==="draft"&&!(S.on&&S.on.wait)){S.coach=+el.dataset.coach;render()}}
   else if(el.dataset.xi!=null){if(S.season&&S.season.vs){S.season.vs.view=+el.dataset.xi;render()}}
   else if(el.id==="rematch"){const o=S.on;S=fresh();S.on={...o,game:o.game+1,ready:false,wait:false};S.form=o.form||"4-3-3";S.phase="menu";S.view="online";showReels(-1);render();scrollTo(0,0)}
   if(S.on&&!(S.phase==="menu"&&S.view==="online")&&S.phase!=="draft"&&S.phase!=="season")S.on=null;
@@ -563,7 +634,7 @@ function enc(){const sl=FORMS[S.form];return S.picks.map((p,slot)=>{const qi=SQ.
 function dec(xi,form){if(!FORMS[form]||!Array.isArray(xi)||xi.length!==11)return null;const picks=Array(11).fill(null);
   for(const e of xi){if(!Array.isArray(e))return null;const[qi,pi,sl]=e;const q=SQ[qi];const p=q&&Number.isInteger(pi)&&q.pl[pi];if(!p||!Number.isInteger(sl)||sl<0||sl>10||picks[sl])return null;picks[sl]=p}return picks}
 function pushPres(){if(!NET.rm||!S.on)return;const o=S.on,done=S.picks.every(Boolean)&&S.phase!=="menu";
-  const pr={v:1,nick:o.nick,t:o.t,game:o.game,form:S.form,hard:S.hard,ready:!!o.ready,n:S.picks.filter(Boolean).length,xi:done&&(o.wait||S.phase==="season")?enc():null};
+  const pr={v:1,nick:o.nick,t:o.t,game:o.game,form:S.form,hard:S.hard,ready:!!o.ready,n:S.picks.filter(Boolean).length,co:S.coach,xi:done&&(o.wait||S.phase==="season")?enc():null};
   const js=JSON.stringify(pr);if(js===NET.last)return;NET.last=js;NET.rm.presence(pr).catch(()=>{NET.last=""})}
 async function getRoom(){if(NET.room!==undefined)return NET.room;let r=null;
   try{if(window.claude?.use)r=(await window.claude.use("room"))||null}catch(e){r=null}
@@ -601,23 +672,23 @@ async function enterRoom(code){NET.err="";const room=await getRoom();if(!room){r
     pushPres()}catch(e){NET.err="Kon de kamer niet openen. Probeer het opnieuw.";S.on=null;render()}}
 function onNet(){if(!S.on)return;checkStart();checkPlay();if(S.phase==="menu"&&S.view==="online")render();else if(S.phase==="draft")renderDraft()}
 function checkStart(){const o=S.on,op=oppP();if(!o||S.phase!=="menu"||!o.ready||!op)return;const p=op.presence;if(!p.ready||p.game!==o.game)return;
-  S.picks=Array(11).fill(null);S.cur=-1;S.last=-1;S.sel=null;S.respin=1;S.season=null;o.form=S.form;S.phase="draft";showReels(-1);render();scrollTo(0,0)}
+  S.picks=Array(11).fill(null);S.cur=-1;S.last=-1;S.sel=null;S.respin=1;S.season=null;S.coach=null;S.copts=null;o.form=S.form;S.phase="draft";showReels(-1);render();scrollTo(0,0)}
 function checkPlay(){const o=S.on,op=oppP();if(!o||!o.wait||S.phase!=="draft"||!op)return;const p=op.presence;if(p.game!==o.game)return;
-  const ox=dec(p.xi,p.form);if(!ox)return;const d=duo();const iA=d[0].sameTab;
-  const me={nick:o.nick,form:S.form,picks:S.picks},th={nick:nickOf(op),form:p.form,picks:ox};
+  const ox=dec(p.xi,p.form);if(!ox)return;const oco=Number.isInteger(p.co)&&COACH[p.co]?p.co:null;const d=duo();const iA=d[0].sameTab;
+  const me={nick:o.nick,form:S.form,picks:S.picks,co:S.coach},th={nick:nickOf(op),form:p.form,picks:ox,co:oco};
   let nA=(iA?me:th).nick,nB=(iA?th:me).nick;if(nA===nB){nA+=" (1)";nB+=" (2)"}
-  const A=iA?me:th,B=iA?th:me,tA=team(A.form,A.picks),tB=team(B.form,B.picks);
+  const A=iA?me:th,B=iA?th:me,tA=team(A.form,A.picks,A.co),tB=team(B.form,B.picks,B.co);
   const{clubs}=seeded(hsh(o.code+"#"+o.game+"#seizoen"),()=>league([{n:nA,a:tA.att,d:tA.def,k:"A"},{n:nB,a:tB.att,d:tB.def,k:"B"}]));
   const mk=iA?"A":"B",meC=clubs.find(c=>c.k===mk),opC=clubs.find(c=>c.k&&c.k!==mk);o.wait=false;
   const dl=meC.gm.filter(m=>m.vs);
-  finishSeason(clubs,meC,{vs:{n:opC.n,me:meC.n,pos:clubs.indexOf(opC)+1,w:opC.w,d:opC.dr,l:opC.l,pts:opC.pts,ovr:(iA?tB:tA).ovr,my:(iA?tA:tB).ovr,h2h:dl.map(m=>({h:m.h,f:m.f,g:m.g})),view:1,teams:[{n:meC.n,form:S.form,picks:S.picks.slice(),ovr:(iA?tA:tB).ovr},{n:opC.n,form:p.form,picks:ox,ovr:(iA?tB:tA).ovr}]}},(iA?tA:tB).ovr)}
+  finishSeason(clubs,meC,{vs:{n:opC.n,me:meC.n,pos:clubs.indexOf(opC)+1,w:opC.w,d:opC.dr,l:opC.l,pts:opC.pts,ovr:(iA?tB:tA).ovr,my:(iA?tA:tB).ovr,h2h:dl.map(m=>({h:m.h,f:m.f,g:m.g})),view:1,teams:[{n:meC.n,form:S.form,picks:S.picks.slice(),co:S.coach,ovr:(iA?tA:tB).ovr},{n:opC.n,form:p.form,picks:ox,co:oco,ovr:(iA?tB:tA).ovr}]}},(iA?tA:tB).ovr)}
 function duelHTML(s){const v=s.vs,me=s.tab.find(r=>r.me);const win=s.pos<v.pos;
   return`<div class="duel"><div class="dh">${win?"Jij wint het duel!":esc(v.n)+" wint het duel."}</div>
   <div class="dv"><div class="${win?"won":""}"><b>${esc(v.me)}</b><span>Plek ${s.pos} · ${me.w}-${me.d}-${me.l} · ${me.pts} ptn</span><small>Team ${v.my}</small></div><div class="vs">vs</div>
   <div class="${win?"":"won"}"><b>${esc(v.n)}</b><span>Plek ${v.pos} · ${v.w}-${v.d}-${v.l} · ${v.pts} ptn</span><small>Team ${v.ovr}</small></div></div>
   ${v.teams?xisHTML(v):""}<p class="muted" style="margin:10px 0 0">Onderling: ${v.h2h.map(m=>m.h?"thuis "+m.f+"-"+m.g:"uit "+m.g+"-"+m.f).join(" · ")}</p></div>`}
 function xisHTML(v){const k=v.view===0?0:1,t=v.teams[k];
-  return`<h3 class="lbl" style="margin-top:16px">Bekijk de elftallen</h3><div class="opts two xtabs">${v.teams.map((x,i)=>`<button class="opt${i===k?" on":""}" data-xi="${i}" aria-pressed="${i===k}">${esc(x.n)}${i===0?" (jij)":""}<small>${esc(x.form)} · team ${x.ovr}</small></button>`).join("")}</div>
+  return`<h3 class="lbl" style="margin-top:16px">Bekijk de elftallen</h3><div class="opts two xtabs">${v.teams.map((x,i)=>`<button class="opt${i===k?" on":""}" data-xi="${i}" aria-pressed="${i===k}">${esc(x.n)}${i===0?" (jij)":""}<small>${esc(x.form)} · team ${x.ovr}${COACH[x.co]?" · "+esc(COACH[x.co].n):""}</small></button>`).join("")}</div>
   <div class="pitchbox xpitch">${PITCH_SVG}<div>${slotsHTML(t.form,t.picks,false,true)}</div></div>`}
 async function startSeek(){NET.err="";const room=await getRoom();if(!room){render();return}if(NET.seek)return;
   const sk={rm:null,t:Date.now(),tok:Math.random().toString(36).slice(2,10),n:0,cand:null,gen:0};NET.seek=sk;render();
@@ -634,6 +705,7 @@ function seekPeers(sk,peers){const s=peers.filter(p=>p.presence&&p.presence.v===
   if(sk.cand!==part.peer){sk.cand=part.peer;const g=++sk.gen;setTimeout(()=>{if(NET.seek===sk&&sk.gen===g&&sk.cand===part.peer)matched(sk,part.presence.tok)},1200)}}
 function matched(sk,tok){const k=[sk.tok,tok].sort().join("|");let x=hsh(k),c="";const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";for(let i=0;i<5;i++){c+=A[x%32];x=Math.floor(x/32)}
   stopSeek();S.on={code:c,game:1,t:Date.now(),nick:myNick(),ready:false,wait:false,rnd:true};enterRoom(c)}
+function coachDone(){const c=COACH[S.coach];return c?`<h2>Trainer</h2><p style="margin:6px 0 0">${flc(c.cc)}<b>${esc(c.n)}</b> · ${STYLE[c.st]}</p>`:""}
 function oppBar(){const b=$("oppBar");if(!b)return;if(!S.on){b.hidden=true;return}const op=oppP();b.hidden=false;
   b.innerHTML=op?`<span class="live"></span>Online tegen <b>${esc(nickOf(op))}</b> · ${op.presence.xi?"klaar":(+op.presence.n||0)+"/11 gekozen"}`:`<span class="live off"></span>Je tegenstander is niet meer in de kamer`}
 function onlineHTML(){
