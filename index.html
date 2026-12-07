@@ -611,7 +611,7 @@ function oppBar(){const b=$("oppBar");if(!b)return;if(!S.on){b.hidden=true;retur
   b.innerHTML=op?`<span class="live"></span>Online tegen <b>${esc(nickOf(op))}</b> · ${op.presence.xi?"klaar":(+op.presence.n||0)+"/11 gekozen"}`:`<span class="live off"></span>Je tegenstander is niet meer in de kamer`}
 function onlineHTML(){
   if(NET.room===undefined){getRoom().then(()=>{if(S.phase==="menu"&&S.view==="online")render()});return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted">Verbinden…</p>`}
-  if(!NET.room)return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted" style="max-width:56ch">Er kan nu geen online verbinding worden gemaakt. Controleer je internet en probeer het opnieuw, of speel online via de site van Draft Day.</p>`;
+  if(!NET.room)return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted" style="max-width:56ch">Er kan nu geen online verbinding worden gemaakt. Controleer je internet en probeer het opnieuw, of speel online via <a href="https://draftdaynl.github.io/" target="_blank" rel="noopener" style="color:var(--or);font-weight:700">draftdaynl.github.io</a>.</p>`;
   const err=NET.err?`<p class="oerr">${esc(NET.err)}</p>`:"";
   if(!S.on)return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted" style="max-width:60ch;margin:0">Maak een kamer en stuur de code naar een vriend. Jullie krijgen precies dezelfde lotingen, draften elk een elftal en spelen in dezelfde competitie. Wie hoger eindigt, wint.</p>${err}
   <div class="olob"><label>Jouw naam<input id="oNick" maxlength="18" value="${esc(myNick())}" autocomplete="off"></label>
