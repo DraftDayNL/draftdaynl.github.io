@@ -202,6 +202,7 @@ tr.opp td{background:rgba(255,196,0,.14);font-weight:700}
 .dv .won{outline:2px solid var(--or)}.vs{font-weight:800;color:var(--mute)}
 .fl{display:inline-block;width:1.25em;height:.84em;margin-right:.35em;vertical-align:-.06em;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.35);flex:none}.fl svg{display:block;width:100%;height:100%}
 .slot .nm .fl{width:14px;height:9.5px;margin-right:3px}
+.xpitch{margin-top:10px;max-height:none;max-width:460px}.slot.ro{cursor:default}
 </style>
 </head>
 <body>
@@ -382,13 +383,15 @@ function team(form=S.form,picks=S.picks){const sl=FORMS[form];const ps=picks.map
   const gk=avg(p=>p.s==="GK"),df=avg(p=>G[p.s]==="d"),md=avg(p=>G[p.s]==="m"),at=avg(p=>G[p.s]==="a");
   const all=ps.reduce((x,p)=>x+p.ef,0)/ps.length;
   return{ovr:Math.round(all+chem),chem,att:.6*at+.4*md+chem,def:.3*gk+.45*df+.25*md+chem}}
+function slotsHTML(form,picks,hard,ro){return FORMS[form].map(([pos,x,y],i)=>{const p=picks[i];const tg=!ro&&S.sel&&!p;
+    const off=p&&p.p!==pos;
+    return`<${ro?"div":"button"} class="slot${ro?" ro":""}${p?" full":""}${off?" off":""}${tg?" target":""}" style="left:${x}%;top:${y}%" ${ro?"":`data-i="${i}" ${p||!S.sel?"tabindex=-1":""}`} aria-label="${NL[pos]}${p?": "+esc(p.n):" leeg"}"><span class="dot"${p?` style="background:${kitBg(p.c)}"`:""}>${p?`<i>${hard?NL[p.p]:Math.round(p.r*fit(p.p,pos))}</i>`:NL[pos]}</span>${p?`<span class="nm">${fl(p.n)}${esc(p.n)}</span>`:`<span class="ps">${NL[pos]}</span>`}</${ro?"div":"button"}>`}).join("")}
+const PITCH_SVG=document.querySelector("#pitch svg.lines").outerHTML;
 function render(){const sl=FORMS[S.form];const t=team();
   $("sPick").textContent=S.picks.filter(Boolean).length+"/11";
   $("sOvr").textContent=t?(S.hard&&S.phase==="draft"?"?":t.ovr):"–";
   const b=best();$("sBest").textContent=b?b.w+"-"+b.d+"-"+b.l:"–";
-  $("slots").innerHTML=sl.map(([pos,x,y],i)=>{const p=S.picks[i];const tg=S.sel&&!p;
-    const off=p&&p.p!==pos;
-    return`<button class="slot${p?" full":""}${off?" off":""}${tg?" target":""}" style="left:${x}%;top:${y}%" data-i="${i}" ${p||!S.sel?"tabindex=-1":""} aria-label="${NL[pos]}${p?": "+esc(p.n):" leeg"}"><span class="dot"${p?` style="background:${kitBg(p.c)}"`:""}>${p?`<i>${S.hard?NL[p.p]:Math.round(p.r*fit(p.p,pos))}</i>`:NL[pos]}</span>${p?`<span class="nm">${fl(p.n)}${esc(p.n)}</span>`:`<span class="ps">${NL[pos]}</span>`}</button>`}).join("");
+  $("slots").innerHTML=slotsHTML(S.form,S.picks,S.hard,false);
   const draft=S.phase==="draft";
   const H=S.phase==="home",M=S.phase==="menu";$("home").hidden=!H;$("menu").hidden=!M;document.querySelector("header").hidden=H||M;document.querySelector("main").hidden=H||M;if(M)$("mBody").innerHTML=menuHTML();if(H){const b2=best();$("hBest").innerHTML=b2?`Jouw beste seizoen: <b>${b2.w}-${b2.d}-${b2.l}</b>`:"";}
   $("setupP").hidden=S.phase!=="setup";if(S.phase==="setup")$("setupP").innerHTML=setupHTML();$("drawP").hidden=!draft;$("squadP").hidden=!draft||S.picks.every(Boolean);$("setP").hidden=S.phase==="setup";
@@ -535,6 +538,7 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.id==="oReady"){S.on.ready=!S.on.ready;render();checkStart()}
   else if(el.id==="oLeave"){S.on=null;render()}
   else if(el.id==="oSolo"){S.on=null;play()}
+  else if(el.dataset.xi!=null){if(S.season&&S.season.vs){S.season.vs.view=+el.dataset.xi;render()}}
   else if(el.id==="rematch"){const o=S.on;S=fresh();S.on={...o,game:o.game+1,ready:false,wait:false};S.form=o.form||"4-3-3";S.phase="menu";S.view="online";showReels(-1);render();scrollTo(0,0)}
   if(S.on&&!(S.phase==="menu"&&S.view==="online")&&S.phase!=="draft"&&S.phase!=="season")S.on=null;
   if(!S.on&&NET.rm){const r=NET.rm;NET.rm=null;NET.peers=[];NET.last="";r.leave().catch(()=>{})}});
@@ -601,12 +605,15 @@ function checkPlay(){const o=S.on,op=oppP();if(!o||!o.wait||S.phase!=="draft"||!
   const{clubs}=seeded(hsh(o.code+"#"+o.game+"#seizoen"),()=>league([{n:nA,a:tA.att,d:tA.def,k:"A"},{n:nB,a:tB.att,d:tB.def,k:"B"}]));
   const mk=iA?"A":"B",meC=clubs.find(c=>c.k===mk),opC=clubs.find(c=>c.k&&c.k!==mk);o.wait=false;
   const dl=meC.gm.filter(m=>m.vs);
-  finishSeason(clubs,meC,{vs:{n:opC.n,me:meC.n,pos:clubs.indexOf(opC)+1,w:opC.w,d:opC.dr,l:opC.l,pts:opC.pts,ovr:(iA?tB:tA).ovr,my:(iA?tA:tB).ovr,h2h:dl.map(m=>({h:m.h,f:m.f,g:m.g}))}},(iA?tA:tB).ovr)}
+  finishSeason(clubs,meC,{vs:{n:opC.n,me:meC.n,pos:clubs.indexOf(opC)+1,w:opC.w,d:opC.dr,l:opC.l,pts:opC.pts,ovr:(iA?tB:tA).ovr,my:(iA?tA:tB).ovr,h2h:dl.map(m=>({h:m.h,f:m.f,g:m.g})),view:1,teams:[{n:meC.n,form:S.form,picks:S.picks.slice(),ovr:(iA?tA:tB).ovr},{n:opC.n,form:p.form,picks:ox,ovr:(iA?tB:tA).ovr}]}},(iA?tA:tB).ovr)}
 function duelHTML(s){const v=s.vs,me=s.tab.find(r=>r.me);const win=s.pos<v.pos;
   return`<div class="duel"><div class="dh">${win?"Jij wint het duel!":esc(v.n)+" wint het duel."}</div>
   <div class="dv"><div class="${win?"won":""}"><b>${esc(v.me)}</b><span>Plek ${s.pos} · ${me.w}-${me.d}-${me.l} · ${me.pts} ptn</span><small>Team ${v.my}</small></div><div class="vs">vs</div>
   <div class="${win?"":"won"}"><b>${esc(v.n)}</b><span>Plek ${v.pos} · ${v.w}-${v.d}-${v.l} · ${v.pts} ptn</span><small>Team ${v.ovr}</small></div></div>
-  <p class="muted" style="margin:10px 0 0">Onderling: ${v.h2h.map(m=>m.h?"thuis "+m.f+"-"+m.g:"uit "+m.g+"-"+m.f).join(" · ")}</p></div>`}
+  ${v.teams?xisHTML(v):""}<p class="muted" style="margin:10px 0 0">Onderling: ${v.h2h.map(m=>m.h?"thuis "+m.f+"-"+m.g:"uit "+m.g+"-"+m.f).join(" · ")}</p></div>`}
+function xisHTML(v){const k=v.view===0?0:1,t=v.teams[k];
+  return`<h3 class="lbl" style="margin-top:16px">Bekijk de elftallen</h3><div class="opts two xtabs">${v.teams.map((x,i)=>`<button class="opt${i===k?" on":""}" data-xi="${i}" aria-pressed="${i===k}">${esc(x.n)}${i===0?" (jij)":""}<small>${esc(x.form)} · team ${x.ovr}</small></button>`).join("")}</div>
+  <div class="pitchbox xpitch">${PITCH_SVG}<div>${slotsHTML(t.form,t.picks,false,true)}</div></div>`}
 function oppBar(){const b=$("oppBar");if(!b)return;if(!S.on){b.hidden=true;return}const op=oppP();b.hidden=false;
   b.innerHTML=op?`<span class="live"></span>Online tegen <b>${esc(nickOf(op))}</b> · ${op.presence.xi?"klaar":(+op.presence.n||0)+"/11 gekozen"}`:`<span class="live off"></span>Je tegenstander is niet meer in de kamer`}
 function onlineHTML(){
