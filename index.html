@@ -203,6 +203,8 @@ tr.opp td{background:rgba(255,196,0,.14);font-weight:700}
 .fl{display:inline-block;width:1.25em;height:.84em;margin-right:.35em;vertical-align:-.06em;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.35);flex:none}.fl svg{display:block;width:100%;height:100%}
 .slot .nm .fl{width:14px;height:9.5px;margin-right:3px}
 .xpitch{margin-top:10px;max-height:none;max-width:460px}.slot.ro{cursor:default}
+.seek{display:flex;gap:14px;align-items:center;margin:18px 0 8px;padding:14px 16px;border-radius:12px;background:var(--card);border:2px solid var(--or);max-width:520px}.seek div{display:grid;gap:2px}.seek span:not(.spin){color:var(--mute)}
+.spin{width:26px;height:26px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--or);animation:rot 1s linear infinite;flex:none}@keyframes rot{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -533,6 +535,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.id==="toSetup"){S.phase="menu";S.view="hub";render();scrollTo(0,0)}
   else if(el.id==="replay"){S.phase="draft";play()}
   else if(el.id==="reset"){S=fresh();S.phase="setup";showReels(-1);render()}
+  else if(el.id==="oSeek")startSeek();
+  else if(el.id==="oStop"){stopSeek();render()}
   else if(el.id==="oNew")enterRoom(Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""));
   else if(el.id==="oJoin"){const c=($("oCode")?.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length>=4)enterRoom(c);else{NET.err="Vul de kamercode in die je van je vriend kreeg.";render()}}
   else if(el.id==="oReady"){S.on.ready=!S.on.ready;render();checkStart()}
@@ -541,6 +545,7 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.dataset.xi!=null){if(S.season&&S.season.vs){S.season.vs.view=+el.dataset.xi;render()}}
   else if(el.id==="rematch"){const o=S.on;S=fresh();S.on={...o,game:o.game+1,ready:false,wait:false};S.form=o.form||"4-3-3";S.phase="menu";S.view="online";showReels(-1);render();scrollTo(0,0)}
   if(S.on&&!(S.phase==="menu"&&S.view==="online")&&S.phase!=="draft"&&S.phase!=="season")S.on=null;
+  if(NET.seek&&!(S.phase==="menu"&&S.view==="online"&&!S.on)){stopSeek();}
   if(!S.on&&NET.rm){const r=NET.rm;NET.rm=null;NET.peers=[];NET.last="";r.leave().catch(()=>{})}});
 /* ---------- online 1-tegen-1 (room capability, presence only) ---------- */
 const NET={room:undefined,rm:null,peers:[],err:"",last:""};
@@ -573,7 +578,7 @@ function peerJoin(name){return new Promise((res,rej)=>{const hostId="draftday-v1
   const fail=msg=>{errs.forEach(fn=>{try{fn({code:"upstream_error",message:msg})}catch(e){}})};
   const api={name,presence:async p=>{mine={...mine,...p};if(myId)peers[myId]=mine;if(isHost)bc();else if(hostConn&&hostConn.open)hostConn.send({t:"p",pr:mine});fire()},
     onPeers:(fn,onErr)=>{hs.push(fn);if(onErr)errs.push(onErr);setTimeout(fire,0);return()=>{hs=hs.filter(x=>x!==fn)}},
-    leave:async()=>{done=true;try{pr.destroy()}catch(e){}},peers:()=>[],connected:()=>true};
+    leave:async()=>{done=true;api.left=true;try{pr.destroy()}catch(e){}},peers:()=>[],connected:()=>true};
   const ok=()=>{if(!done){done=true;res(api)}};const no=e=>{if(!done){done=true;try{pr.destroy()}catch(_){}rej(e)}};
   setTimeout(()=>no(new Error("timeout")),15000);
   const asHost=()=>{pr=new Peer(hostId);
@@ -585,7 +590,7 @@ function peerJoin(name){return new Promise((res,rej)=>{const hostId="draftday-v1
     pr.on("open",id=>{myId=id;peers[id]=mine;hostConn=pr.connect(hostId,{reliable:true});
       hostConn.on("open",()=>{hostConn.send({t:"p",pr:mine});ok()});
       hostConn.on("data",d=>{if(d&&d.t==="all"&&d.peers&&typeof d.peers==="object"){peers={...d.peers,[myId]:mine};fire()}});
-      hostConn.on("close",()=>{peers={[myId]:mine};fire()})});
+      hostConn.on("close",()=>{peers={[myId]:mine};fire();if(!api.left)fail("host_left")})});
     pr.on("error",e=>{if(!done)no(e);else fail(String(e.type||e))})};
   asHost()})}
 async function enterRoom(code){NET.err="";const room=await getRoom();if(!room){render();return}
@@ -614,20 +619,38 @@ function duelHTML(s){const v=s.vs,me=s.tab.find(r=>r.me);const win=s.pos<v.pos;
 function xisHTML(v){const k=v.view===0?0:1,t=v.teams[k];
   return`<h3 class="lbl" style="margin-top:16px">Bekijk de elftallen</h3><div class="opts two xtabs">${v.teams.map((x,i)=>`<button class="opt${i===k?" on":""}" data-xi="${i}" aria-pressed="${i===k}">${esc(x.n)}${i===0?" (jij)":""}<small>${esc(x.form)} · team ${x.ovr}</small></button>`).join("")}</div>
   <div class="pitchbox xpitch">${PITCH_SVG}<div>${slotsHTML(t.form,t.picks,false,true)}</div></div>`}
+async function startSeek(){NET.err="";const room=await getRoom();if(!room){render();return}if(NET.seek)return;
+  const sk={rm:null,t:Date.now(),tok:Math.random().toString(36).slice(2,10),n:0,cand:null,gen:0};NET.seek=sk;render();
+  const go=async()=>{if(NET.seek!==sk)return;try{const rm=await room.join("dd-lobby");if(NET.seek!==sk){rm.leave().catch(()=>{});return}sk.rm=rm;
+      rm.onPeers(ch=>{if(NET.seek===sk&&sk.rm===rm)seekPeers(sk,ch.peers)},()=>{if(NET.seek!==sk||sk.rm!==rm)return;sk.rm=null;sk.n=0;render();setTimeout(go,800+Math.random()*1500)});
+      rm.presence({v:2,seek:true,t:sk.t,tok:sk.tok}).catch(()=>{})}
+    catch(e){if(NET.seek===sk)setTimeout(go,1500+Math.random()*1500)}};
+  go()}
+function stopSeek(){const sk=NET.seek;NET.seek=null;if(sk&&sk.rm)sk.rm.leave().catch(()=>{})}
+function seekPeers(sk,peers){const s=peers.filter(p=>p.presence&&p.presence.v===2&&p.presence.seek&&typeof p.presence.t==="number"&&typeof p.presence.tok==="string").slice().sort((a,b)=>a.presence.t-b.presence.t||(a.peer<b.peer?-1:1));
+  sk.n=Math.max(0,s.length-1);const i=s.findIndex(p=>p.sameTab);const part=i<0?null:s[i^1];
+  if(S.phase==="menu"&&S.view==="online"&&!S.on){const el=$("seekN");if(el)el.textContent=sk.n?sk.n+(sk.n===1?" andere speler zoekt":" andere spelers zoeken")+" ook":"Nog niemand anders aan het zoeken"}
+  if(!part){sk.cand=null;return}
+  if(sk.cand!==part.peer){sk.cand=part.peer;const g=++sk.gen;setTimeout(()=>{if(NET.seek===sk&&sk.gen===g&&sk.cand===part.peer)matched(sk,part.presence.tok)},1200)}}
+function matched(sk,tok){const k=[sk.tok,tok].sort().join("|");let x=hsh(k),c="";const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";for(let i=0;i<5;i++){c+=A[x%32];x=Math.floor(x/32)}
+  stopSeek();S.on={code:c,game:1,t:Date.now(),nick:myNick(),ready:false,wait:false,rnd:true};enterRoom(c)}
 function oppBar(){const b=$("oppBar");if(!b)return;if(!S.on){b.hidden=true;return}const op=oppP();b.hidden=false;
   b.innerHTML=op?`<span class="live"></span>Online tegen <b>${esc(nickOf(op))}</b> · ${op.presence.xi?"klaar":(+op.presence.n||0)+"/11 gekozen"}`:`<span class="live off"></span>Je tegenstander is niet meer in de kamer`}
 function onlineHTML(){
   if(NET.room===undefined){getRoom().then(()=>{if(S.phase==="menu"&&S.view==="online")render()});return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted">Verbinden…</p>`}
   if(!NET.room)return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted" style="max-width:56ch">Er kan nu geen online verbinding worden gemaakt. Controleer je internet en probeer het opnieuw, of speel online via <a href="https://draftdaynl.github.io/" target="_blank" rel="noopener" style="color:var(--or);font-weight:700">draftdaynl.github.io</a>.</p>`;
   const err=NET.err?`<p class="oerr">${esc(NET.err)}</p>`:"";
+  if(!S.on&&NET.seek)return`<h2 class="mh">Online 1-tegen-1</h2><div class="seek"><span class="spin"></span><div><b>Tegenstander zoeken…</b><span id="seekN">${NET.seek.n?NET.seek.n+(NET.seek.n===1?" andere speler zoekt":" andere spelers zoeken")+" ook":"Nog niemand anders aan het zoeken"}</span></div></div>
+  <p class="muted" style="max-width:56ch">Zodra iemand anders ook zoekt, worden jullie gekoppeld. Laat deze pagina open.</p><button id="oStop">Stop met zoeken</button>`;
   if(!S.on)return`<h2 class="mh">Online 1-tegen-1</h2><p class="muted" style="max-width:60ch;margin:0">Maak een kamer en stuur de code naar een vriend. Jullie krijgen precies dezelfde lotingen, draften elk een elftal en spelen in dezelfde competitie. Wie hoger eindigt, wint.</p>${err}
   <div class="olob"><label>Jouw naam<input id="oNick" maxlength="18" value="${esc(myNick())}" autocomplete="off"></label>
-  <div class="ocol"><button class="go" id="oNew">Nieuwe kamer</button></div>
+  <div class="ocol"><button class="go" id="oSeek">Zoek een willekeurige tegenstander</button></div>
+  <div class="ocol"><button id="oNew">Nieuwe kamer voor een vriend</button></div>
   <div class="ocol"><label>Of doe mee met een code<input id="oCode" maxlength="6" placeholder="ABCD" autocomplete="off"></label><button id="oJoin">Doe mee</button></div></div>`;
   const o=S.on,op=oppP();
   if(full())return`<h2 class="mh">Kamer ${esc(o.code)}</h2><p class="muted">Deze kamer is vol: er spelen al twee mensen.</p><button id="oLeave">Terug</button>`;
   const pl=(n,r,me)=>`<div class="opl${r?" rdy":""}"><b>${esc(n)}${me?" (jij)":""}</b><span>${r?"Klaar":"Kiest nog"}</span></div>`;
-  return`<h2 class="mh">Kamer <span class="ocode">${esc(o.code)}</span></h2><p class="muted" style="margin:0">Stuur deze code naar je vriend. Spel ${o.game}.</p>${err}
+  return`<h2 class="mh">Kamer <span class="ocode">${esc(o.code)}</span></h2><p class="muted" style="margin:0">${o.rnd?"Je bent gekoppeld aan een willekeurige tegenstander.":"Stuur deze code naar je vriend."} Spel ${o.game}.</p>${err}
   <div class="opls">${pl(o.nick,o.ready,1)}${op?pl(nickOf(op),op.presence.ready&&op.presence.game===o.game,0):'<div class="opl wait"><b>Wachten op tegenstander…</b><span>Nog niemand in de kamer</span></div>'}</div>
   <h3 class="lbl">Jouw formatie</h3><div class="opts">${Object.keys(FORMS).map(f=>`<button class="opt${f===S.form?" on":""}" data-form="${f}" aria-pressed="${f===S.form}" ${o.ready?"disabled":""}>${f}</button>`).join("")}</div>
   <h3 class="lbl">Niveau</h3><div class="opts two"><button class="opt${!S.hard?" on":""}" data-mode="n" ${o.ready?"disabled":""}>Normaal<small>Ratings zichtbaar</small></button><button class="opt${S.hard?" on":""}" data-mode="h" ${o.ready?"disabled":""}>Moeilijk<small>Ratings verborgen</small></button></div>
