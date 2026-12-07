@@ -177,6 +177,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .flt{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 .foot{color:var(--mute);font-size:14px;line-height:1.5;margin:26px auto 0;max-width:640px;text-align:center}
 .lnk{background:none!important;border:0!important;color:var(--or)!important;text-decoration:underline;padding:0!important;min-height:0!important;font:inherit!important;cursor:pointer;box-shadow:none!important}
+.ckb{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:560px;margin:0 auto;background:var(--card);border:2px solid var(--or);border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}.ckb p{margin:0 0 10px;font-size:15px}.ckb .row{gap:10px}
+.ckonly{display:none}.ga .ckonly{display:inline}
 .lbsend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
 .lbsend input{font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;background:var(--card);color:var(--ink);border:2px solid var(--mute);padding:0 12px;flex:0 1 220px}
 .lbt td:nth-child(2){font-weight:600}.lbt td:nth-child(7),.lbt th:nth-child(7){text-align:left}.lbt small{color:var(--mute);font-size:13px}
@@ -257,13 +259,13 @@ tr.opp td{background:rgba(255,196,0,.14);font-weight:700}
     <div class="hcta"><button class="go hgo" id="toSetup">Speel</button></div>
     <div class="hbest" id="hBest"></div>
     <div class="hfacts" id="hFacts"></div>
-    <p class="foot">Draft Day is een fanproject en is niet verbonden aan de Eredivisie, de KNVB of de clubs. Namen en cijfers zijn alleen voor het spel. <button class="lnk" data-go="privacy">Privacy</button></p>
+    <p class="foot">Draft Day is een fanproject en is niet verbonden aan de Eredivisie, de KNVB of de clubs. Namen en cijfers zijn alleen voor het spel. <button class="lnk" data-go="privacy">Privacy</button><span class="ckonly"> · <button class="lnk" id="ckSet">Cookie-instellingen</button></span></p>
   </div>
 </section>
 <section id="menu" class="menu" hidden>
   <div class="mtop"><button class="back" data-go="home">← Beginscherm</button><div class="mbrand">Draft Day</div></div>
   <div class="mbody" id="mBody"></div>
-  <div class="mbody"><p class="foot">Draft Day is een fanproject en is niet verbonden aan de Eredivisie, de KNVB of de clubs. Namen en cijfers zijn alleen voor het spel. <button class="lnk" data-go="privacy">Privacy</button></p></div>
+  <div class="mbody"><p class="foot">Draft Day is een fanproject en is niet verbonden aan de Eredivisie, de KNVB of de clubs. Namen en cijfers zijn alleen voor het spel. <button class="lnk" data-go="privacy">Privacy</button><span class="ckonly"> · <button class="lnk" id="ckSet">Cookie-instellingen</button></span></p></div>
 </section>
 <header>
   <div>
@@ -526,7 +528,8 @@ function menuHTML(){const v=S.view||"hub";
   if(v==="online")return top+onlineHTML();
   if(v==="lb")return lbHTML();
   if(v==="privacy")return`${top}<div class="rules"><h2 class="mh">Privacy</h2>
-  <p>Draft Day heeft geen account nodig, plaatst geen cookies en volgt je niet. Er zijn geen advertenties en geen analytics.</p>
+  <p>Draft Day heeft geen account nodig en toont geen advertenties. Alleen als je daar toestemming voor geeft, gebruiken we Google Analytics.</p>
+  <h3>Statistieken (Google Analytics)</h3><p>Klik je op Akkoord, dan meet Google Analytics hoe de site gebruikt wordt: welke pagina je bekijkt, via welke site je binnenkwam, je ongeveer land, apparaat en browser, en spelmomenten zoals een gespeeld seizoen (met de uitslag), een online zoekopdracht, het delen van je seizoen en het insturen naar de ranglijst. Je naam wordt niet meegestuurd. Google plaatst daarvoor cookies (_ga), die tot 2 jaar bewaard blijven. Google kan deze gegevens ook buiten de EU verwerken. Weiger je, dan wordt Google Analytics niet geladen. Je keuze wijzigen kan altijd via Cookie-instellingen onderaan de pagina.</p>
   <h3>Op je eigen apparaat</h3><p>Je beste seizoen, je records, je naam voor online spelen en welke ranglijstscores van jou zijn, worden bewaard in de opslag van je browser (localStorage). Dat blijft op je apparaat. Wis je browsergegevens, dan is het weg.</p>
   <h3>Online ranglijst</h3><p>Zet je een seizoen op de ranglijst, dan worden de naam die je zelf kiest, je uitslag, punten, doelsaldo, teamcijfer, trainer, formatie en het tijdstip opgeslagen in Google Firebase (servers in de EU). Deze gegevens zijn voor iedereen zichtbaar. Gebruik dus geen volledige naam als je dat niet wilt. Ongepaste namen worden geweigerd of verwijderd.</p>
   <h3>Online 1-tegen-1</h3><p>Voor online spelen maakt je browser verbinding met de gratis PeerJS-server en daarna rechtstreeks met je tegenstander. Daarbij is je IP-adres zichtbaar voor die server en voor je tegenstander. Er wordt niets van bewaard door Draft Day.</p>
@@ -631,7 +634,7 @@ function league(mine){const pool=OPP.map(([n,s])=>({n,a:s,d:s}));const outs=[];f
 function finishSeason(clubs,me,extra,ovr){const xi=xiList(),ps={};xi.forEach(x=>ps[x.n]={n:x.n,c:x.c,no:x.no,s:x.s,g:0,a:0,cs:0,rs:0,ap:0,yc:0,rc:0,out:0});
   const mine=me.gm;mine.forEach(m=>{m.sc=playerMatch(xi,ps,m)});
   S.season={tab:clubs.map(c=>({n:c.n,w:c.w,d:c.dr,l:c.l,gf:c.gf,ga:c.ga,pts:c.pts,me:c===me?1:0,opp:c.k&&c!==me?1:0})),games:mine,pos:clubs.indexOf(me)+1,shown:0,ps:Object.values(ps),...extra};
-  S.phase="season";saveBest({w:me.w,d:me.dr,l:me.l,pts:me.pts,ovr,coach:COACH[S.coach]?.n||"",form:S.form});saveStats(me,clubs.indexOf(me)+1,ovr);render();mob($("seasonP"),"start");reveal()}
+  S.phase="season";saveBest({w:me.w,d:me.dr,l:me.l,pts:me.pts,ovr,coach:COACH[S.coach]?.n||"",form:S.form});saveStats(me,clubs.indexOf(me)+1,ovr);track("season_end",{mode:extra&&extra.vs?"online":"solo",result:me.w+"-"+me.dr+"-"+me.l,points:me.pts,position:clubs.indexOf(me)+1,team_rating:Math.round(ovr),perfect:me.w===34});render();mob($("seasonP"),"start");reveal()}
 function play(){const t=team();const{clubs,outs}=league([{n:"Jouw XI",a:t.att,d:t.def,k:"me"}]);finishSeason(clubs,clubs.find(c=>c.k==="me"),{out:outs[0]},t.ovr)}
 function reveal(){const red=false;const step=()=>{if(!S.season||S.season.shown>=34)return;S.season.shown++;render();setTimeout(step,red?0:70)};if(red){S.season.shown=34;render()}else step()}
 function rateHTML(){const t=team();if(!t)return"";const cb=t.cb?t.cb.ovr:0,base=t.ovr-t.chem-cb,nl=x=>x.toFixed(1).replace(".",",");const c=COACH[S.coach];
@@ -666,7 +669,7 @@ async function lbSend(){const s=S.season;if(!s||s.vs||s.lb==="busy"||s.lb==="don
   s.lb="busy";render();
   try{const r=await fetch(FSU+FS+":commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({writes:[{update:{name:FS+"/scores/"+id,fields:f},updateTransforms:[{fieldPath:"t",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}]})});
     if(!r.ok)throw 0;try{localStorage.setItem("draftday-lb",JSON.stringify([...lbMine(),id].slice(-50)))}catch(_){}
-    s.lb="done";s.lbId=id;await lbLoad(true);const i=(LB.rows||[]).findIndex(x=>x.id===id);s.lbPos=i>=0?i+1:0}
+    s.lb="done";s.lbId=id;track("leaderboard_submit",{points:+f.pts.integerValue});await lbLoad(true);const i=(LB.rows||[]).findIndex(x=>x.id===id);s.lbPos=i>=0?i+1:0}
   catch(e){s.lb="err"}
   if(S.season===s)render()}
 function lbBox(s){if(s.vs)return"";if(s.lb==="done")return`<div class="lbsend"><b>Je staat op de online ranglijst${s.lbPos?" op plek "+s.lbPos:""}.</b><button data-go="lb">Bekijk de ranglijst</button></div>`;
@@ -700,7 +703,7 @@ async function shareCard(){const s=S.season,me=s.tab.find(r=>r.me),t=team(),c=CO
   return new Promise(r=>cv.toBlob(r,"image/png"))}
 async function doShare(){const s=S.season;if(!s)return;const me=s.tab.find(r=>r.me),msg=$("shareMsg");
   const text=`Ik haalde ${me.w}-${me.d}-${me.l} (${me.pts} punten) met teamcijfer ${Math.round(team().ovr)} in Draft Day. Haal jij 34-0? https://${SITE}`;
-  if(msg)msg.textContent="Plaatje maken…";let blob=null;try{blob=await shareCard()}catch(e){}
+  track("share");if(msg)msg.textContent="Plaatje maken…";let blob=null;try{blob=await shareCard()}catch(e){}
   const file=blob&&new File([blob],"draft-day-seizoen.png",{type:"image/png"});
   try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});if(msg)msg.textContent="";return}}catch(e){if(e&&e.name==="AbortError"){if(msg)msg.textContent="";return}}
   let saved=false;if(blob&&!window.claude){try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="draft-day-seizoen.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);saved=true}catch(e){}}
@@ -735,6 +738,9 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.id==="toSetup"){S.phase="menu";S.view="hub";render();scrollTo(0,0)}
   else if(el.id==="replay"){S.phase="draft";play()}
   else if(el.id==="reset"){S=fresh();S.phase="setup";showReels(-1);render()}
+  else if(el.id==="ckYes")ckClose("yes");
+  else if(el.id==="ckNo")ckClose("no");
+  else if(el.id==="ckSet")ckBanner(true);
   else if(el.id==="share")doShare();
   else if(el.id==="lbSend")lbSend();
   else if(el.id==="lbRe")lbLoad(true);
@@ -824,7 +830,7 @@ function duelHTML(s){const v=s.vs,me=s.tab.find(r=>r.me);const win=s.pos<v.pos;
 function xisHTML(v){const k=v.view===0?0:1,t=v.teams[k];
   return`<h3 class="lbl" style="margin-top:16px">Bekijk de elftallen</h3><div class="opts two xtabs">${v.teams.map((x,i)=>`<button class="opt${i===k?" on":""}" data-xi="${i}" aria-pressed="${i===k}">${esc(x.n)}${i===0?" (jij)":""}<small>${esc(x.form)} · team ${x.ovr}${COACH[x.co]?" · "+esc(COACH[x.co].n):""}</small></button>`).join("")}</div>
   <div class="pitchbox xpitch">${PITCH_SVG}<div>${slotsHTML(t.form,t.picks,false,true)}</div></div>`}
-async function startSeek(){NET.err="";const room=await getRoom();if(!room){render();return}if(NET.seek)return;
+async function startSeek(){NET.err="";track("online_search");const room=await getRoom();if(!room){render();return}if(NET.seek)return;
   const sk={rm:null,t:Date.now(),tok:Math.random().toString(36).slice(2,10),n:0,cand:null,gen:0};NET.seek=sk;render();
   const go=async()=>{if(NET.seek!==sk)return;try{const rm=await room.join("dd-lobby");if(NET.seek!==sk){rm.leave().catch(()=>{});return}sk.rm=rm;
       rm.onPeers(ch=>{if(NET.seek===sk&&sk.rm===rm)seekPeers(sk,ch.peers)},()=>{if(NET.seek!==sk||sk.rm!==rm)return;sk.rm=null;sk.n=0;render();setTimeout(go,800+Math.random()*1500)});
@@ -868,8 +874,24 @@ function homeFill(){const all=SQ.flatMap(q=>q.pl);const names=new Set(all.map(p=
   const order=[top[3],top[1],top[0],top[2],top[4]];
   $("fan").innerHTML=order.map((p,k)=>`<div class="pc" style="--k:${k-2};--a:${Math.abs(k-2)};z-index:${5-Math.abs(k-2)}"><div class="rt">${p.r}</div><div class="po">${NL[p.p]}</div><div class="jer">${shirt(p.c)}</div><div class="nm">${fl(p.n)}${esc(p.n)}</div><div class="cl">${esc(p.c)}<br>${ERAS[p.e]}</div></div>`).join("")}
 
+/* ---------- Google Analytics, alleen na toestemming ---------- */
+const GA_ID="G-9BTZ7KSDRY";const GTM=GA_ID.startsWith("GTM-");
+const CK="draftday-consent";let gaOn=false;
+function consent(){try{return localStorage.getItem(CK)}catch(e){return null}}
+function setConsent(v){try{localStorage.setItem(CK,v)}catch(e){}}
+function gaOk(){return !!GA_ID&&!window.claude}
+function gaLoad(){if(gaOn||!gaOk())return;gaOn=true;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};
+  const sc=document.createElement("script");sc.async=true;
+  if(GTM){dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});sc.src="https://www.googletagmanager.com/gtm.js?id="+GA_ID}
+  else{gtag("js",new Date());gtag("config",GA_ID);sc.src="https://www.googletagmanager.com/gtag/js?id="+GA_ID}
+  document.head.appendChild(sc)}
+function track(n,p){try{if(!gaOn)return;if(GTM)dataLayer.push({event:n,...(p||{})});else gtag("event",n,p||{})}catch(e){}}
+function ckBanner(force){if(!gaOk())return;document.documentElement.classList.add("ga");const c=consent();if(c==="yes")gaLoad();if(c&&!force)return;if($("ckb"))return;
+  const d=document.createElement("div");d.className="ckb";d.id="ckb";d.setAttribute("role","dialog");d.setAttribute("aria-label","Toestemming voor statistieken");
+  d.innerHTML='<p>Mag Draft Day met Google Analytics bijhouden hoe vaak het spel bezocht en gespeeld wordt? Daarvoor plaatst Google cookies. <button class="lnk" data-go="privacy">Meer info</button></p><div class="row"><button class="go" id="ckYes">Akkoord</button><button id="ckNo">Weigeren</button></div>';document.body.appendChild(d)}
+function ckClose(v){const prev=consent();setConsent(v);$("ckb")?.remove();if(v==="yes")gaLoad();else if(prev==="yes"){document.cookie.split(";").map(c=>c.split("=")[0].trim()).filter(n=>/^_ga/.test(n)).forEach(n=>{const h=location.hostname;document.cookie=n+"=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain="+h;document.cookie=n+"=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=."+h;document.cookie=n+"=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/"});location.reload()}}
 function start(d){S=d&&d.picks?d:fresh();S.spinning=false;if(S.phase==="season"&&S.season)S.season.shown=34;
-  homeFill();showReels(S.cur>=0?S.cur:(S.last??-1));render();if(S.on)enterRoom(S.on.code)}
+  homeFill();showReels(S.cur>=0?S.cur:(S.last??-1));render();if(S.on)enterRoom(S.on.code);ckBanner()}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
