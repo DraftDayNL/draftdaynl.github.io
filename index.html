@@ -212,6 +212,12 @@ tr.opp td{background:rgba(255,196,0,.14);font-weight:700}
 .coach .cn{font-weight:700;font-size:17px}.coach .cn small{display:block;font-weight:500;color:var(--mute);font-size:14px;margin-top:2px}
 .coach .cb{font:800 22px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--or);text-align:right}.coach .cb small{display:block;font:600 12px Barlow,Arial,sans-serif;color:var(--mute)}
 .dot{position:relative}.dot .no{position:absolute;top:-7px;left:-9px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--or);color:var(--on);font:800 13px/20px Barlow,Arial,sans-serif;font-style:normal;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.reshead{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-bottom:6px}
+.rate{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:14px;background:var(--card);border:2px solid var(--or)}
+.rnum{display:grid;justify-items:center;line-height:1}.rnum small{font:700 13px Barlow,Arial,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.rnum b{font:800 clamp(44px,7vw,64px)/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--ink)}
+.rparts{display:grid;gap:3px;font-size:15px;color:var(--mute)}.rparts b{color:var(--ink)}
+.slot .nm{width:max-content;max-width:min(150px,31vw);position:relative;left:50%;transform:translateX(-50%);font-size:15px}
 </style>
 </head>
 <body>
@@ -465,7 +471,7 @@ function team(form=S.form,picks=S.picks,coach=S.coach){const sl=FORMS[form];cons
   return{ovr:Math.round(all+chem+(cb?cb.ovr:0)),chem,cb,att:.6*at+.4*md+chem+(cb?cb.att:0),def:.3*gk+.45*df+.25*md+chem+(cb?cb.def:0)}}
 function slotsHTML(form,picks,hard,ro){return FORMS[form].map(([pos,x,y],i)=>{const p=picks[i];const tg=!ro&&S.sel&&!p;
     const off=p&&p.p!==pos;
-    return`<${ro?"div":"button"} class="slot${ro?" ro":""}${p?" full":""}${off?" off":""}${tg?" target":""}" style="left:${x}%;top:${y}%" ${ro?"":`data-i="${i}" ${p||!S.sel?"tabindex=-1":""}`} aria-label="${NL[pos]}${p?": "+esc(p.n):" leeg"}"><span class="dot"${p?` style="background:${kitBg(p.c)}"`:""}>${p?`${p.no?`<em class="no">${p.no}</em>`:""}<i>${hard?NL[p.p]:Math.round(p.r*fit(p.p,pos))}</i>`:NL[pos]}</span>${p?`<span class="nm">${fl(p.n)}${esc(p.n)}</span>`:`<span class="ps">${NL[pos]}</span>`}</${ro?"div":"button"}>`}).join("")}
+    return`<${ro?"div":"button"} class="slot${ro?" ro":""}${p?" full":""}${off?" off":""}${tg?" target":""}" style="left:${x}%;top:${y}%" ${ro?"":`data-i="${i}" ${p||!S.sel?"tabindex=-1":""}`} aria-label="${NL[pos]}${p?": "+esc(p.n):" leeg"}"><span class="dot"${p?` style="background:${kitBg(p.c)}"`:""}>${p?`${p.no?`<em class="no">${p.no}</em>`:""}<i>${hard?NL[p.p]:Math.round(p.r*fit(p.p,pos))}</i>`:NL[pos]}</span>${p?`<span class="nm">${fl(p.n)}${esc(short(p.n))}</span>`:`<span class="ps">${NL[pos]}</span>`}</${ro?"div":"button"}>`}).join("")}
 const PITCH_SVG=document.querySelector("#pitch svg.lines").outerHTML;
 function render(){const sl=FORMS[S.form];const t=team();
   $("sPick").textContent=S.picks.filter(Boolean).length+"/11";
@@ -587,11 +593,17 @@ function finishSeason(clubs,me,extra,ovr){const xi=xiList(),ps={};xi.forEach(x=>
   S.phase="season";saveBest({w:me.w,d:me.dr,l:me.l,pts:me.pts});saveStats(me,clubs.indexOf(me)+1,ovr);render();reveal()}
 function play(){const t=team();const{clubs,outs}=league([{n:"Jouw XI",a:t.att,d:t.def,k:"me"}]);finishSeason(clubs,clubs.find(c=>c.k==="me"),{out:outs[0]},t.ovr)}
 function reveal(){const red=false;const step=()=>{if(!S.season||S.season.shown>=34)return;S.season.shown++;render();setTimeout(step,red?0:70)};if(red){S.season.shown=34;render()}else step()}
+function rateHTML(){const t=team();if(!t)return"";const cb=t.cb?t.cb.ovr:0,base=t.ovr-t.chem-cb,nl=x=>x.toFixed(1).replace(".",",");const c=COACH[S.coach];
+  return`<div class="rate"><div class="rnum"><small>Teamcijfer</small><b>${t.ovr}</b></div><div class="rparts">
+  <span>Spelers <b>${Math.round(base)}</b></span><span>Chemie <b>+${nl(t.chem)}</b></span><span>Trainer <b>+${nl(cb)}</b>${c?" · "+esc(c.n):""}</span>
+  <span>Aanval <b>${Math.round(t.att)}</b> · Verdediging <b>${Math.round(t.def)}</b></span></div></div>`}
+const SHORT={"Park Ji-sung":"J. Park","Lee Young-pyo":"Y. Lee"};
+function short(n){if(SHORT[n])return SHORT[n];const w=n.split(" ");return w.length<2?n:w[0][0]+". "+w.slice(1).join(" ")}
 function verdict(s,me){if(me.w===34)return"34 uit 34. Perfect seizoen: niemand heeft jou iets afgepakt.";if(me.l===0&&s.pos===1)return"Ongeslagen kampioen! Alleen een paar gelijke spelen staan tussen jou en perfectie.";
   if(s.pos===1)return"Landskampioen, maar met "+me.l+" nederla"+(me.l===1?"ag":"gen")+". Ongeslagen moet beter kunnen.";if(s.pos<=3)return"Plek "+s.pos+": Europees voetbal, geen schaal.";return"Plek "+s.pos+". Dit elftal moet terug naar de tekentafel."}
 function seasonHTML(){const s=S.season;const me=s.tab.find(r=>r.me);const sh=s.shown;const g=s.games.slice(0,sh);
   const w=g.filter(x=>x.f>x.g).length,d=g.filter(x=>x.f===x.g).length,l=g.filter(x=>x.f<x.g).length;const fin=sh>=34;
-  return`<div class="panel"><h2>${fin?"Eindstand":"Speelronde "+sh}</h2><div class="big">${w}-${d}-${l}</div><div class="muted">${w*3+d} punten · gewonnen-gelijk-verloren${s.out?" · jouw XI neemt de plek in van "+esc(s.out):""}</div>
+  return`<div class="panel"><h2>${fin?"Eindstand":"Speelronde "+sh}</h2><div class="reshead"><div class="big">${w}-${d}-${l}</div>${rateHTML()}</div><div class="muted">${w*3+d} punten · gewonnen-gelijk-verloren${s.out?" · jouw XI neemt de plek in van "+esc(s.out):""}</div>
   <div class="strip">${s.games.map((x,i)=>`<div class="cell ${i<sh?(x.f>x.g?"W":x.f===x.g?"D":"L"):""}">${i<sh?(x.f>x.g?"W":x.f===x.g?"G":"V"):""}</div>`).join("")}</div>
   ${fin&&s.vs?duelHTML(s):""}${fin&&!s.vs?`<p style="font-size:18px;margin:0 0 12px"><b>${esc(verdict(s,me))}</b></p>`:""}${fin&&s.vs?`<div class="row"><button class="go" id="rematch">Revanche</button><button data-go="menu">Stoppen</button></div>`:""}${fin&&!s.vs?`<div class="row"><button class="go" id="again">Nieuw elftal draften</button><button data-go="menu">Menu</button><button id="replay">Zelfde elftal, nieuw seizoen</button></div>`:""}</div>
   ${fin?`<div class="panel"><h2>Ranglijst</h2><div class="scroll"><table><thead><tr><th>#</th><th>Club</th><th>W</th><th>G</th><th>V</th><th>Saldo</th><th>Ptn</th></tr></thead><tbody>${s.tab.map((r,i)=>`<tr class="${r.me?"me":r.opp?"opp":""}"><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf-r.ga>0?"+":""}${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join("")}</tbody></table></div>
