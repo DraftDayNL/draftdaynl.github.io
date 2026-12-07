@@ -557,7 +557,7 @@ function spin(isRe){if(S.spinning)return;if(isRe){if(S.respin<1)return;S.respin-
   setTimeout(()=>{S.spinning=false;S.cur=i;S.last=i;S.landed=true;render();S.landed=false},red?50:3850)}
 function place(i){if(!S.sel||S.picks[i])return;S.picks[i]=S.sel;S.sel=null;S.cur=-1;render()}
 function pois(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
-function gx(d){return Math.exp(d/(d>0?36:18))}
+function gx(d){return Math.exp(d/(d>0?34:15))}
 function match(ha,hd,aa,ad){return[pois(1.65*gx(ha-ad)),pois(1.25*gx(aa-hd))]}
 const GW={ST:7,LW:4.2,RW:4.2,AM:3.6,CM:1.4,LB:.55,RB:.55,CB:.75,GK:0},AW={AM:6,LW:5.5,RW:5.5,CM:3.6,ST:3,LB:2.7,RB:2.7,CB:.5,GK:.15},YC={GK:.03,CB:.17,LB:.15,RB:.15,CM:.19,AM:.1,LW:.08,RW:.08,ST:.09};
 function pickW(xs,wf,skip){const ws=xs.map(x=>x.n===skip?0:wf(x));const t=ws.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<xs.length;i++){r-=ws[i];if(r<=0)return xs[i]}return xs[0]}
