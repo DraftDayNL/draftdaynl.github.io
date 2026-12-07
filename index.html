@@ -57,6 +57,7 @@ main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;
 .tile{height:92px;margin:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font:800 clamp(28px,5vw,38px)/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;border-bottom:4px solid transparent}
 .tile small{font:600 16px Barlow,sans-serif;opacity:.85;margin-top:2px}
 .tile.era{color:var(--ink)}
+.tile.coachT{font-size:clamp(20px,3.6vw,28px);line-height:1.05;text-align:center;padding:0 4px;overflow:hidden}
 .payline{position:absolute;left:8px;right:8px;top:50%;height:96px;transform:translateY(-50%);border:2px solid var(--or);border-radius:12px;pointer-events:none;z-index:1}
 .machine.landed .payline{animation:flash .5s ease-in-out 3}
 @keyframes flash{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--or) 45%,transparent)}}
@@ -422,12 +423,22 @@ function coachBoost(ci,picks){const c=COACH[ci];if(!c)return null;const b=Math.m
   const cnt={};picks.filter(Boolean).forEach(p=>cnt[p.c]=(cnt[p.c]||0)+1);const knows=c.cl.some(x=>(cnt[x]||0)>=3);const k=knows?.5:0;
   const att=c.st==="a"?b:c.st==="d"?b*.5:b*.8,def=c.st==="d"?b:c.st==="a"?b*.5:b*.8;
   return{att:att+k,def:def+k,ovr:(att+def)/2+k,knows}}
-function coachOpts(){if(S.on){const r=mul(hsh(S.on.code+"#"+S.on.game+"#coach"));const a=COACH.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3).sort((x,y)=>x-y)}
-  const a=COACH.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3).sort((x,y)=>x-y)}
 function flc(cc){return`<span class="fl" title="${LAND[cc]||""}" role="img" aria-label="${LAND[cc]||""}">${FLC[cc]??=flagSVG(cc)}</span>`}
-function coachHTML(){if(!S.copts)S.copts=coachOpts();const sel=S.coach;
-  return`<h2>Kies je trainer</h2><p class="note">Drie trainers uit de Eredivisie-geschiedenis. Een betere trainer geeft je team een kleine boost (max +2). Kent hij de club van 3 of meer van je spelers? Dan nog +0,5.</p>
-  <div class="coaches">${S.copts.map(i=>{const c=COACH[i],b=coachBoost(i,S.picks);return`<button class="coach${sel===i?" sel":""}" data-coach="${i}" aria-pressed="${sel===i}"><span class="cr">${S.hard?"?":c.r}</span><span class="cn">${flc(c.cc)}${esc(c.n)}<small>${STYLE[c.st]} · ${esc(c.txt)}</small></span><span class="cb">${S.hard?"":"+"+b.ovr.toFixed(1).replace(".",",")}${b.knows?`<small>kent de club</small>`:""}</span></button>`}).join("")}</div>`}
+/* Online: één gedeelde volgorde; speler A krijgt plek 0 (en 2 bij opnieuw loten), speler B plek 1 (en 3). Zo krijgen ze nooit dezelfde trainer. */
+function coachPick(isRe){if(S.on){const r=mul(hsh(S.on.code+"#"+S.on.game+"#coach"));const a=COACH.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    const d=duo();const role=d.length&&d[0].sameTab?0:1;return a[(isRe?2:0)+role]}
+  const ok=COACH.map((_,i)=>i).filter(i=>i!==S.coach);return ok[Math.floor(Math.random()*ok.length)]}
+function coachTile(i){const c=COACH[i];const w=c.n.split(" ");return`<div class="tile era coachT">${esc(w.length>1?w.slice(1).join(" "):c.n)}<small>${esc(w.length>1?w[0]:"")}</small></div>`}
+function coachRTile(i){const c=COACH[i];return`<div class="tile era">${S.hard?"?":c.r}<small>${STYLE[c.st]}</small></div>`}
+function coachSpin(isRe){if(S.spinning)return;if(isRe){if(S.crespin<1||S.coach==null)return;S.crespin--}
+  const i=coachPick(isRe);const rnd=()=>Math.floor(Math.random()*COACH.length);
+  const t1=[S.coach!=null?coachTile(S.coach):blankTile()],t2=[S.coach!=null?coachRTile(S.coach):blankTile()];
+  for(let k=0;k<22;k++)t1.push(coachTile(rnd()));for(let k=0;k<34;k++)t2.push(coachRTile(rnd()));t1.push(coachTile(i));t2.push(coachRTile(i));
+  S.spinning=true;S.coach=null;render();setReel($("r1"),t1,t1.length-1,2600);setReel($("r2"),t2,t2.length-1,3700);
+  setTimeout(()=>{S.spinning=false;S.coach=i;S.landed=true;render();S.landed=false},3850)}
+function coachCard(){const c=COACH[S.coach];if(!c)return`<h2>Trainer</h2><p class="muted" style="margin:6px 0 0">Je elftal staat. Doe de trainer-loting: een trainer uit de Eredivisie-geschiedenis geeft je team een kleine boost (max +2, en +0,5 als hij de club van 3+ van je spelers kent).</p>`;
+  const b=coachBoost(S.coach,S.picks);
+  return`<h2>Jouw trainer</h2><div class="coach sel"><span class="cr">${S.hard?"?":c.r}</span><span class="cn">${flc(c.cc)}${esc(c.n)}<small>${STYLE[c.st]} · ${esc(c.txt)}</small></span><span class="cb">${S.hard?"":"+"+b.ovr.toFixed(1).replace(".",",")}${b.knows?`<small>kent de club</small>`:""}</span></div>${S.on?`<p class="note" style="margin-top:10px">Online krijgen jij en je tegenstander nooit dezelfde trainer.</p>`:""}`}
 let S;
 const SKIN="nacht";
 const SKINS={
@@ -439,7 +450,7 @@ wit:{nm:"Stadionwit",cs:"light",bg:"#f2f0e9",deep:"#e3e0d6",card:"#ffffff",pitch
 function skin(k){const t=SKINS[k]||SKINS.gras;const r=document.documentElement.style;for(const v of["bg","deep","card","pitch","pitch2","ink","mute","or","on"])r.setProperty("--"+v,t[v]);r.setProperty("color-scheme",t.cs);document.querySelector('meta[name=theme-color]')?.setAttribute("content",t.bg)}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function fresh(){return{coach:null,copts:null,last:-1,form:"4-3-3",picks:Array(11).fill(null),cur:-1,sel:null,rot:0,respin:1,hard:false,phase:"home",season:null,spinning:false}}
+function fresh(){return{coach:null,crespin:1,last:-1,form:"4-3-3",picks:Array(11).fill(null),cur:-1,sel:null,rot:0,respin:1,hard:false,phase:"home",season:null,spinning:false}}
 function best(){try{return JSON.parse(localStorage.getItem("ongeslagen-best")||"null")}catch(e){return null}}
 function stats(){try{return JSON.parse(localStorage.getItem("draftday-stats")||"null")||{n:0,t:0,u:0,p:0,top:0}}catch(e){return{n:0,t:0,u:0,p:0,top:0}}}
 function saveStats(me,pos,ovr){try{const s=stats();s.n++;if(pos===1)s.t++;if(me.l===0)s.u++;if(me.w===34)s.p++;s.top=Math.max(s.top,ovr);localStorage.setItem("draftday-stats",JSON.stringify(s))}catch(e){}}
@@ -485,7 +496,7 @@ function menuHTML(){const v=S.view||"hub";
   <h3>2. De loting</h3><p>Elke loting geeft een club uit een tijdperk, zoals Feyenoord 1970. Daaruit kies je één speler. Eén keer per potje mag je opnieuw loten.</p>
   <h3>3. Posities</h3><p>Zet spelers op hun eigen positie. Op een verwante plek verliezen ze een beetje, zoals een spits als aanvallende middenvelder (−8%) of een linksback rechts (−5%). Op een plek die er niets mee te maken heeft, kost het veel: een spits als centrale verdediger verliest 45%, een keeper in het veld 65%.</p>
   <h3>4. Chemie</h3><p>Spelers van dezelfde club versterken elkaar: tot +4 op je teamcijfer.</p>
-  <h3>5. De trainer</h3><p>Na je elf spelers kies je uit drie trainers die in de Eredivisie hebben gewerkt. Hoe meer ze in Nederland wonnen, hoe groter de boost, maar nooit meer dan +2. Een trainer die de club van 3 of meer van je spelers kent, geeft nog +0,5 extra.</p>
+  <h3>5. De trainer</h3><p>Na je elf spelers volgt de trainer-loting: je krijgt een trainer die in de Eredivisie heeft gewerkt, en je mag één keer opnieuw loten. Online krijgen jij en je tegenstander nooit dezelfde. Hoe meer ze in Nederland wonnen, hoe groter de boost, maar nooit meer dan +2. Een trainer die de club van 3 of meer van je spelers kent, geeft nog +0,5 extra.</p>
   <h3>6. Het seizoen</h3><p>Je elftal speelt 34 wedstrijden tegen de Eredivisie-clubs. Aanval, verdediging en keeper bepalen de kansen. 34-0 is het perfecte seizoen.</p></div>`}
 function dbList(){const q=(S.dbq||"").toLowerCase();const seen=new Set();const rows=SQ.flatMap(sq=>sq.pl).filter(p=>(!q||p.n.toLowerCase().includes(q))&&(!S.dbc||p.c===S.dbc)&&(!S.dbp||p.p===S.dbp)).sort((a,b)=>b.r-a.r);
   return`<p class="muted" style="margin:0 0 10px">${rows.length} spelerskaarten (een speler kan bij meerdere clubs of tijdperken staan)</p><div class="dbl">${rows.slice(0,300).map(p=>`<div class="dbr"><span class="ks">${shirt(p.c,p.no)}</span><span class="pn">${fl(p.n)}${esc(p.n)}<small>${NL[p.p]} · ${esc(p.c)} · ${ERAS[p.e]}</small></span><span class="r">${p.r}</span></div>`).join("")||'<p class="muted">Geen spelers gevonden.</p>'}</div>`}
@@ -497,7 +508,7 @@ function openSlots(){return FORMS[S.form].map((s,i)=>S.picks[i]?null:[s[0],i]).f
 function bestSlot(p){let b=null;for(const[pos,i]of openSlots()){const f=fit(p.p,pos);if(!b||f>b.f)b={f,i,pos}}return b}
 function renderDraft(){const n=S.picks.filter(Boolean).length,done=n===11,sq=S.cur>=0?SQ[S.cur]:null;
   const used=new Set(S.picks.filter(Boolean).map(p=>p.n));
-  $("round").textContent=done?"Je elftal staat":"Ronde "+(n+1)+" van 11";
+  $("round").textContent=done?(S.coach==null?"Trainer-loting":"Je elftal staat"):"Ronde "+(n+1)+" van 11";
   $("lock").textContent=S.form+" · "+(S.hard?"Moeilijk":"Normaal");$("modeTxt").textContent=S.hard?"Moeilijk: ratings verborgen":"Normaal: ratings zichtbaar";
   const step=done?4:(S.spinning||!sq)?1:S.sel?3:2;
   [1,2,3].forEach(k=>{const li=$("st"+k);li.className=k<step?"done":k===step?"on":""});
@@ -509,14 +520,16 @@ function renderDraft(){const n=S.picks.filter(Boolean).length,done=n===11,sq=S.c
   let r;
   const op=S.on?oppP():null;
   if(done&&S.on&&S.on.wait)r=`<div class="club">Wachten…</div><p class="muted">${op?esc(nickOf(op))+" is nog bezig ("+(+op.presence.n||0)+"/11).":"Je tegenstander is niet meer in de kamer."}</p>`;
-  else if(done&&S.coach==null)r=`<div class="club">Kies je trainer</div><p class="muted">Je elftal staat. Kies hieronder nog een trainer.</p>`;
+  else if(done&&S.spinning)r=`<div class="club">Trainer-loting…</div><p class="muted">Wie wordt jouw trainer?</p>`;
+  else if(done&&S.coach==null)r=`<div class="club">Trainer-loting</div><p class="muted">Je elftal staat. Loot nu je trainer.</p>`;
+  else if(done&&S.coach!=null&&!(S.on&&S.on.wait)){const c=COACH[S.coach];r=`<div class="${S.landed?"pop":""}"><div class="badge">${S.hard?"?":c.r}</div><div class="club">${esc(c.n)}</div><div class="era">${STYLE[c.st]}</div></div>`}
   else if(done)r=`<div class="club">Klaar!</div><p class="muted">${S.on?"Je elftal is compleet. Zodra jullie allebei klaar zijn, begint het seizoen.":"Je elftal is compleet. Tijd voor 34 wedstrijden."}</p>`;
   else if(S.spinning)r=`<div class="club">De loting loopt…</div><p class="muted">Welke club en welk tijdperk wordt het?</p>`;
   else if(sq){r=`<div class="${S.landed?"pop":""}"><div class="badge">${esc(CLUBS[sq.c])}</div><div class="club">${esc(sq.c)}</div><div class="era">${ERAS[sq.e]}</div></div>`}
   else r=`<div class="club">Tijd voor de loting</div><p class="muted">Je krijgt een club uit een tijdperk. Daaruit kies je één speler.</p>`;
   $("result").innerHTML=r;
-  $("btns").innerHTML=done?(S.on?(S.on.wait?(op?"":`<button class="go" id="oSolo">Speel alleen verder</button>`):`<button class="go" id="play" ${S.coach==null?"disabled":""}>Klaar, speel het seizoen</button>`):`<button class="go" id="play" ${S.coach==null?"disabled":""}>Speel het seizoen</button>`):`<button class="go" id="spin" ${canSpin?"":"disabled"}>Loot</button><button id="re" ${!sq||S.respin<1||S.spinning||S.sel?"disabled":""}>Opnieuw loten (${S.respin}×)</button>`;
-  if(done){$("squadP").innerHTML=(S.on&&S.on.wait)?coachDone():coachHTML();return}
+  $("btns").innerHTML=done&&(S.coach==null||S.spinning)?`<button class="go" id="cspin" ${S.spinning?"disabled":""}>Loot trainer</button>`:done?(S.on?(S.on.wait?(op?"":`<button class="go" id="oSolo">Speel alleen verder</button>`):`<button class="go" id="play">Klaar, speel het seizoen</button>${creBtn()}`):`<button class="go" id="play">Speel het seizoen</button>${creBtn()}`):`<button class="go" id="spin" ${canSpin?"":"disabled"}>Loot</button><button id="re" ${!sq||S.respin<1||S.spinning||S.sel?"disabled":""}>Opnieuw loten (${S.respin}×)</button>`;
+  if(done){$("squadP").innerHTML=coachCard();return}
   if(!sq){$("squadP").innerHTML=`<h2>Selectie</h2><p class="muted" style="margin:6px 0 0">Doe eerst de loting. Hier verschijnen dan de spelers van die club.</p>`;return}
   const bs=S.sel?bestSlot(S.sel):null;
   $("squadP").innerHTML=`<div class="row" style="justify-content:space-between"><h2>Selectie ${esc(sq.c)} <span class="muted">${ERAS[sq.e]}</span></h2>${S.sel?`<button class="go" id="auto">Zet op ${NL[bs.pos]}</button>`:""}</div>
@@ -612,7 +625,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.id==="oReady"){S.on.ready=!S.on.ready;render();checkStart()}
   else if(el.id==="oLeave"){S.on=null;render()}
   else if(el.id==="oSolo"){S.on=null;play()}
-  else if(el.dataset.coach!=null){if(S.phase==="draft"&&!(S.on&&S.on.wait)){S.coach=+el.dataset.coach;render()}}
+  else if(el.id==="cspin"){if(S.phase==="draft"&&S.picks.every(Boolean)&&S.coach==null)coachSpin(false)}
+  else if(el.id==="cre"){if(S.phase==="draft"&&!(S.on&&S.on.wait))coachSpin(true)}
   else if(el.dataset.xi!=null){if(S.season&&S.season.vs){S.season.vs.view=+el.dataset.xi;render()}}
   else if(el.id==="rematch"){const o=S.on;S=fresh();S.on={...o,game:o.game+1,ready:false,wait:false};S.form=o.form||"4-3-3";S.phase="menu";S.view="online";showReels(-1);render();scrollTo(0,0)}
   if(S.on&&!(S.phase==="menu"&&S.view==="online")&&S.phase!=="draft"&&S.phase!=="season")S.on=null;
@@ -672,7 +686,7 @@ async function enterRoom(code){NET.err="";const room=await getRoom();if(!room){r
     pushPres()}catch(e){NET.err="Kon de kamer niet openen. Probeer het opnieuw.";S.on=null;render()}}
 function onNet(){if(!S.on)return;checkStart();checkPlay();if(S.phase==="menu"&&S.view==="online")render();else if(S.phase==="draft")renderDraft()}
 function checkStart(){const o=S.on,op=oppP();if(!o||S.phase!=="menu"||!o.ready||!op)return;const p=op.presence;if(!p.ready||p.game!==o.game)return;
-  S.picks=Array(11).fill(null);S.cur=-1;S.last=-1;S.sel=null;S.respin=1;S.season=null;S.coach=null;S.copts=null;o.form=S.form;S.phase="draft";showReels(-1);render();scrollTo(0,0)}
+  S.picks=Array(11).fill(null);S.cur=-1;S.last=-1;S.sel=null;S.respin=1;S.season=null;S.coach=null;S.crespin=1;o.form=S.form;S.phase="draft";showReels(-1);render();scrollTo(0,0)}
 function checkPlay(){const o=S.on,op=oppP();if(!o||!o.wait||S.phase!=="draft"||!op)return;const p=op.presence;if(p.game!==o.game)return;
   const ox=dec(p.xi,p.form);if(!ox)return;const oco=Number.isInteger(p.co)&&COACH[p.co]?p.co:null;const d=duo();const iA=d[0].sameTab;
   const me={nick:o.nick,form:S.form,picks:S.picks,co:S.coach},th={nick:nickOf(op),form:p.form,picks:ox,co:oco};
@@ -705,7 +719,7 @@ function seekPeers(sk,peers){const s=peers.filter(p=>p.presence&&p.presence.v===
   if(sk.cand!==part.peer){sk.cand=part.peer;const g=++sk.gen;setTimeout(()=>{if(NET.seek===sk&&sk.gen===g&&sk.cand===part.peer)matched(sk,part.presence.tok)},1200)}}
 function matched(sk,tok){const k=[sk.tok,tok].sort().join("|");let x=hsh(k),c="";const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";for(let i=0;i<5;i++){c+=A[x%32];x=Math.floor(x/32)}
   stopSeek();S.on={code:c,game:1,t:Date.now(),nick:myNick(),ready:false,wait:false,rnd:true};enterRoom(c)}
-function coachDone(){const c=COACH[S.coach];return c?`<h2>Trainer</h2><p style="margin:6px 0 0">${flc(c.cc)}<b>${esc(c.n)}</b> · ${STYLE[c.st]}</p>`:""}
+function creBtn(){return`<button id="cre" ${S.crespin<1||S.spinning?"disabled":""}>Opnieuw loten (${S.crespin??0}×)</button>`}
 function oppBar(){const b=$("oppBar");if(!b)return;if(!S.on){b.hidden=true;return}const op=oppP();b.hidden=false;
   b.innerHTML=op?`<span class="live"></span>Online tegen <b>${esc(nickOf(op))}</b> · ${op.presence.xi?"klaar":(+op.presence.n||0)+"/11 gekozen"}`:`<span class="live off"></span>Je tegenstander is niet meer in de kamer`}
 function onlineHTML(){
