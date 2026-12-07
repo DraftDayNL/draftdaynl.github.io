@@ -153,6 +153,9 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .tl span{color:var(--mute);font-size:16px}
 .tl.main{background:linear-gradient(150deg,color-mix(in srgb,var(--or) 30%,var(--card)),var(--card) 70%);border-color:var(--or)}
 .flt{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.lbsend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.lbsend input{font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;background:var(--card);color:var(--ink);border:2px solid var(--mute);padding:0 12px;flex:0 1 220px}
+.lbt td:nth-child(2){font-weight:600}.lbt td:nth-child(7),.lbt th:nth-child(7){text-align:left}.lbt small{color:var(--mute);font-size:13px}
 .flt input{font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;background:var(--card);color:var(--ink);border:2px solid var(--mute);padding:0 12px;flex:1 1 220px}
 .dbl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
 .dbr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--card)}
@@ -477,9 +480,10 @@ function render(){const sl=FORMS[S.form];const t=team();
   $("sPick").textContent=S.picks.filter(Boolean).length+"/11";
   $("sOvr").textContent=t?(S.hard&&S.phase==="draft"?"?":t.ovr):"–";
   const b=best();$("sBest").textContent=b?b.w+"-"+b.d+"-"+b.l:"–";
+  if(S.phase==="season"&&t)$("sOvr").textContent=t.ovr;
   $("slots").innerHTML=slotsHTML(S.form,S.picks,S.hard,false);
   const draft=S.phase==="draft";
-  const H=S.phase==="home",M=S.phase==="menu";$("home").hidden=!H;$("menu").hidden=!M;document.querySelector("header").hidden=H||M;document.querySelector("main").hidden=H||M;if(M)$("mBody").innerHTML=menuHTML();if(H){const b2=best();$("hBest").innerHTML=b2?`Jouw beste seizoen: <b>${b2.w}-${b2.d}-${b2.l}</b>`:"";}
+  const H=S.phase==="home",M=S.phase==="menu";$("home").hidden=!H;$("menu").hidden=!M;document.querySelector("header").hidden=H||M;document.querySelector("main").hidden=H||M;if(M)$("mBody").innerHTML=menuHTML();if(H){const b2=best();$("hBest").innerHTML=b2?`Jouw beste seizoen: <b>${b2.w}-${b2.d}-${b2.l}</b>${b2.ovr?` met teamcijfer <b>${b2.ovr}</b>`:""}`:"";}
   $("setupP").hidden=S.phase!=="setup";if(S.phase==="setup")$("setupP").innerHTML=setupHTML();$("drawP").hidden=!draft;$("squadP").hidden=!draft;$("setP").hidden=S.phase==="setup";
   $("seasonP").innerHTML=S.phase==="season"&&S.season?seasonHTML():"";
   skin(SKIN);
@@ -489,14 +493,16 @@ function menuHTML(){const v=S.view||"hub";
   <div class="tiles"><button class="tl main" data-go="setup"><span class="ic">▶</span><b>Nieuw seizoen</b><span>Kies formatie en niveau, draft je elftal en speel 34 wedstrijden.</span></button>
   <button class="tl" data-go="online"><span class="ic">⇄</span><b>Online 1-tegen-1</b><span>Draft tegelijk met een vriend uit dezelfde lotingen en speel in dezelfde competitie.</span></button>
   <button class="tl" data-go="db"><span class="ic">${new Set(SQ.flatMap(q=>q.pl.map(p=>p.n))).size}</span><b>Spelersdatabase</b><span>Zoek door alle legendes per club, positie en tijdperk.</span></button>
-  <button class="tl" data-go="stats"><span class="ic">★</span><b>Mijn records</b><span>${b?"Beste seizoen: "+b.w+"-"+b.d+"-"+b.l+".":"Nog geen seizoen gespeeld."}</span></button>
+  <button class="tl" data-go="lb"><span class="ic">#1</span><b>Online ranglijst</b><span>De beste seizoenen van alle spelers. Zet jezelf erop na een seizoen.</span></button>
+  <button class="tl" data-go="stats"><span class="ic">★</span><b>Mijn records</b><span>${b?"Beste seizoen: "+b.w+"-"+b.d+"-"+b.l+(b.ovr?" met teamcijfer "+b.ovr:"")+".":"Nog geen seizoen gespeeld."}</span></button>
   <button class="tl" data-go="rules"><span class="ic">?</span><b>Hoe werkt het</b><span>De regels: loting, posities, chemie en de simulatie.</span></button></div>`}
   const top=`<button class="back" data-go="hub">← Hoofdmenu</button>`;
   if(v==="online")return top+onlineHTML();
+  if(v==="lb")return lbHTML();
   if(v==="db"){const cl=[...new Set(SQ.map(q=>q.c))];return`${top}<h2 class="mh">Spelersdatabase</h2>
   <div class="flt"><input id="dbQ" type="search" placeholder="Zoek een speler" value="${esc(S.dbq||"")}"><select id="dbC"><option value="">Alle clubs</option>${cl.map(c=>`<option ${S.dbc===c?"selected":""}>${esc(c)}</option>`).join("")}</select><select id="dbP"><option value="">Alle posities</option>${Object.entries(NL).map(([k,t])=>`<option value="${k}" ${S.dbp===k?"selected":""}>${t}</option>`).join("")}</select></div><div id="dbList">${dbList()}</div>`}
   if(v==="stats"){const s=stats(),b=best();return`${top}<h2 class="mh">Mijn records</h2><p class="muted" style="margin:0">Opgeslagen in deze browser.</p>
-  <div class="recs"><div><b>${b?b.w+"-"+b.d+"-"+b.l:"–"}</b>beste seizoen</div><div><b>${b?b.pts:"–"}</b>meeste punten</div><div><b>${s.n}</b>seizoenen gespeeld</div><div><b>${s.t}</b>titels</div><div><b>${s.u}</b>ongeslagen</div><div><b>${s.p}</b>keer 34-0</div><div><b>${s.top||"–"}</b>sterkste elftal</div></div>`}
+  <div class="recs"><div><b>${b?b.w+"-"+b.d+"-"+b.l:"–"}</b>beste seizoen${b&&b.ovr?" (team "+b.ovr+")":""}</div><div><b>${b?b.pts:"–"}</b>meeste punten</div><div><b>${s.n}</b>seizoenen gespeeld</div><div><b>${s.t}</b>titels</div><div><b>${s.u}</b>ongeslagen</div><div><b>${s.p}</b>keer 34-0</div><div><b>${s.top||"–"}</b>sterkste elftal</div></div>`}
   return`${top}<div class="rules"><h2 class="mh">Hoe werkt het</h2>
   <h3>1. Voor de start</h3><p>Kies een formatie (4-3-3, 4-4-2, 4-2-3-1 of 3-4-3) en een niveau. Bij Moeilijk zie je de cijfers pas in het seizoen. Na de start ligt dit vast.</p>
   <h3>2. De loting</h3><p>Elke loting geeft een club uit een tijdperk, zoals Feyenoord 1970. Daaruit kies je één speler. Eén keer per potje mag je opnieuw loten.</p>
@@ -590,7 +596,7 @@ function league(mine){const pool=OPP.map(([n,s])=>({n,a:s,d:s}));const outs=[];f
 function finishSeason(clubs,me,extra,ovr){const xi=xiList(),ps={};xi.forEach(x=>ps[x.n]={n:x.n,c:x.c,no:x.no,s:x.s,g:0,a:0,cs:0,rs:0,ap:0,yc:0,rc:0,out:0});
   const mine=me.gm;mine.forEach(m=>{m.sc=playerMatch(xi,ps,m)});
   S.season={tab:clubs.map(c=>({n:c.n,w:c.w,d:c.dr,l:c.l,gf:c.gf,ga:c.ga,pts:c.pts,me:c===me?1:0,opp:c.k&&c!==me?1:0})),games:mine,pos:clubs.indexOf(me)+1,shown:0,ps:Object.values(ps),...extra};
-  S.phase="season";saveBest({w:me.w,d:me.dr,l:me.l,pts:me.pts});saveStats(me,clubs.indexOf(me)+1,ovr);render();reveal()}
+  S.phase="season";saveBest({w:me.w,d:me.dr,l:me.l,pts:me.pts,ovr,coach:COACH[S.coach]?.n||"",form:S.form});saveStats(me,clubs.indexOf(me)+1,ovr);render();reveal()}
 function play(){const t=team();const{clubs,outs}=league([{n:"Jouw XI",a:t.att,d:t.def,k:"me"}]);finishSeason(clubs,clubs.find(c=>c.k==="me"),{out:outs[0]},t.ovr)}
 function reveal(){const red=false;const step=()=>{if(!S.season||S.season.shown>=34)return;S.season.shown++;render();setTimeout(step,red?0:70)};if(red){S.season.shown=34;render()}else step()}
 function rateHTML(){const t=team();if(!t)return"";const cb=t.cb?t.cb.ovr:0,base=t.ovr-t.chem-cb,nl=x=>x.toFixed(1).replace(".",",");const c=COACH[S.coach];
@@ -601,11 +607,38 @@ const SHORT={"Park Ji-sung":"J. Park","Lee Young-pyo":"Y. Lee"};
 function short(n){if(SHORT[n])return SHORT[n];const w=n.split(" ");return w.length<2?n:w[0][0]+". "+w.slice(1).join(" ")}
 function verdict(s,me){if(me.w===34)return"34 uit 34. Perfect seizoen: niemand heeft jou iets afgepakt.";if(me.l===0&&s.pos===1)return"Ongeslagen kampioen! Alleen een paar gelijke spelen staan tussen jou en perfectie.";
   if(s.pos===1)return"Landskampioen, maar met "+me.l+" nederla"+(me.l===1?"ag":"gen")+". Ongeslagen moet beter kunnen.";if(s.pos<=3)return"Plek "+s.pos+": Europees voetbal, geen schaal.";return"Plek "+s.pos+". Dit elftal moet terug naar de tekentafel."}
+/* ---------- online ranglijst (Firestore REST) ---------- */
+const FS="projects/draft-day-54155/databases/(default)/documents",FSU="https://firestore.googleapis.com/v1/";
+const LB={rows:null,st:"",at:0};
+function lbMine(){try{return JSON.parse(localStorage.getItem("draftday-lb")||"[]")}catch(e){return[]}}
+function lbSort(a,b){return b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.t.localeCompare(b.t)}
+async function lbLoad(force){if(LB.st==="busy"||(!force&&LB.rows&&Date.now()-LB.at<30000))return;LB.st="busy";
+  try{const r=await fetch(FSU+FS+":runQuery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"scores"}],orderBy:[{field:{fieldPath:"pts"},direction:"DESCENDING"}],limit:200}})});
+    if(!r.ok)throw 0;const j=await r.json();const v=x=>x?x.integerValue!=null?+x.integerValue:x.stringValue??x.timestampValue??"":"";
+    LB.rows=j.filter(d=>d.document).map(d=>{const f=d.document.fields||{};const o={id:d.document.name.split("/").pop()};for(const k of["n","w","d","l","pts","gf","ga","ovr","co","fm","t"])o[k]=v(f[k]);return o}).sort(lbSort);LB.st="";LB.at=Date.now()}
+  catch(e){LB.st="err"}
+  if(S.phase==="menu"&&S.view==="lb")render()}
+async function lbSend(){const s=S.season;if(!s||s.vs||s.lb==="busy"||s.lb==="done")return;const me=s.tab.find(r=>r.me);const t=team();
+  const n=(($("lbNick")?.value)||myNick()).replace(/\s+/g," ").trim().slice(0,18)||"Speler";NET.nick=n;try{localStorage.setItem("draftday-nick",n)}catch(_){}
+  const I=x=>({integerValue:String(x)}),T=x=>({stringValue:x});const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  const f={n:T(n),w:I(me.w),d:I(me.d),l:I(me.l),pts:I(me.pts),gf:I(Math.min(200,me.gf)),ga:I(Math.min(200,me.ga)),ovr:I(Math.max(0,Math.min(99,Math.round(t.ovr)))),co:T((COACH[S.coach]?.n||"").slice(0,40)),fm:T(S.form)};
+  s.lb="busy";render();
+  try{const r=await fetch(FSU+FS+":commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({writes:[{update:{name:FS+"/scores/"+id,fields:f},updateTransforms:[{fieldPath:"t",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:false}}]})});
+    if(!r.ok)throw 0;try{localStorage.setItem("draftday-lb",JSON.stringify([...lbMine(),id].slice(-50)))}catch(_){}
+    s.lb="done";s.lbId=id;await lbLoad(true);const i=(LB.rows||[]).findIndex(x=>x.id===id);s.lbPos=i>=0?i+1:0}
+  catch(e){s.lb="err"}
+  if(S.season===s)render()}
+function lbBox(s){if(s.vs)return"";if(s.lb==="done")return`<div class="lbsend"><b>Je staat op de online ranglijst${s.lbPos?" op plek "+s.lbPos:""}.</b><button data-go="lb">Bekijk de ranglijst</button></div>`;
+  return`<div class="lbsend"><input id="lbNick" maxlength="18" placeholder="Jouw naam" value="${esc(myNick()==="Speler"?"":myNick())}" aria-label="Naam voor de ranglijst"><button class="go" id="lbSend" ${s.lb==="busy"?"disabled":""}>${s.lb==="busy"?"Bezig…":"Zet op de online ranglijst"}</button>${s.lb==="err"?`<span class="muted">Dat lukte niet. De ranglijst werkt op <a href="https://draftdaynl.github.io" target="_blank" rel="noopener">draftdaynl.github.io</a>.</span>`:""}</div>`}
+function lbHTML(){if(!LB.rows&&LB.st!=="err")lbLoad();const mine=new Set(lbMine());const R=(LB.rows||[]).slice(0,100);
+  const body=LB.st==="err"&&!LB.rows?`<p class="muted">De ranglijst is hier niet bereikbaar. Open hem op <a href="https://draftdaynl.github.io" target="_blank" rel="noopener">draftdaynl.github.io</a>.</p>`:!LB.rows?`<p class="muted">Laden…</p>`:!R.length?`<p class="muted">Nog niemand op de ranglijst. Speel een seizoen en zet jezelf bovenaan.</p>`:
+  `<div class="scroll"><table class="lbt"><thead><tr><th>#</th><th>Naam</th><th>W-G-V</th><th>Ptn</th><th>Saldo</th><th>Team</th><th>Trainer</th><th>Datum</th></tr></thead><tbody>${R.map((r,i)=>`<tr class="${mine.has(r.id)?"me":""}"><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.w}-${r.d}-${r.l}</td><td><b>${r.pts}</b></td><td>${r.gf-r.ga>0?"+":""}${r.gf-r.ga}</td><td>${r.ovr}</td><td>${esc(r.co||"–")} <small>${esc(r.fm)}</small></td><td><small>${r.t?new Date(r.t).toLocaleDateString("nl-NL",{day:"numeric",month:"short"}):""}</small></td></tr>`).join("")}</tbody></table></div>`;
+  return`<button class="back" data-go="hub">← Hoofdmenu</button><h2 class="mh">Online ranglijst</h2><p class="muted" style="margin:0 0 14px">De beste seizoenen van alle spelers. Gelijk aantal punten? Dan telt het doelsaldo.${R.length?` <button id="lbRe" class="back">Vernieuwen</button>`:""}</p>${body}`}
 function seasonHTML(){const s=S.season;const me=s.tab.find(r=>r.me);const sh=s.shown;const g=s.games.slice(0,sh);
   const w=g.filter(x=>x.f>x.g).length,d=g.filter(x=>x.f===x.g).length,l=g.filter(x=>x.f<x.g).length;const fin=sh>=34;
   return`<div class="panel"><h2>${fin?"Eindstand":"Speelronde "+sh}</h2><div class="reshead"><div class="big">${w}-${d}-${l}</div>${rateHTML()}</div><div class="muted">${w*3+d} punten · gewonnen-gelijk-verloren${s.out?" · jouw XI neemt de plek in van "+esc(s.out):""}</div>
   <div class="strip">${s.games.map((x,i)=>`<div class="cell ${i<sh?(x.f>x.g?"W":x.f===x.g?"D":"L"):""}">${i<sh?(x.f>x.g?"W":x.f===x.g?"G":"V"):""}</div>`).join("")}</div>
-  ${fin&&s.vs?duelHTML(s):""}${fin&&!s.vs?`<p style="font-size:18px;margin:0 0 12px"><b>${esc(verdict(s,me))}</b></p>`:""}${fin&&s.vs?`<div class="row"><button class="go" id="rematch">Revanche</button><button data-go="menu">Stoppen</button></div>`:""}${fin&&!s.vs?`<div class="row"><button class="go" id="again">Nieuw elftal draften</button><button data-go="menu">Menu</button><button id="replay">Zelfde elftal, nieuw seizoen</button></div>`:""}</div>
+  ${fin&&s.vs?duelHTML(s):""}${fin&&!s.vs?`<p style="font-size:18px;margin:0 0 12px"><b>${esc(verdict(s,me))}</b></p>`:""}${fin&&s.vs?`<div class="row"><button class="go" id="rematch">Revanche</button><button data-go="menu">Stoppen</button></div>`:""}${fin?lbBox(s):""}${fin&&!s.vs?`<div class="row"><button class="go" id="again">Nieuw elftal draften</button><button data-go="menu">Menu</button><button id="replay">Zelfde elftal, nieuw seizoen</button></div>`:""}</div>
   ${fin?`<div class="panel"><h2>Ranglijst</h2><div class="scroll"><table><thead><tr><th>#</th><th>Club</th><th>W</th><th>G</th><th>V</th><th>Saldo</th><th>Ptn</th></tr></thead><tbody>${s.tab.map((r,i)=>`<tr class="${r.me?"me":r.opp?"opp":""}"><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf-r.ga>0?"+":""}${r.gf-r.ga}</td><td>${r.pts}</td></tr>`).join("")}</tbody></table></div>
 ${statsHTML(s)}
   <details><summary>Alle 34 uitslagen</summary><div class="games">${s.games.map((x,i)=>`<div><span>${i+1}. ${x.h?"Jouw XI – "+esc(x.o):esc(x.o)+" – Jouw XI"}${x.vs?" ⇄":""}</span><b>${x.h?x.f+"-"+x.g:x.g+"-"+x.f}</b></div>${x.sc&&x.sc.length?`<div class="scr">⚽ ${esc(scorers(x.sc))}</div>`:""}`).join("")}</div></details></div>`:""}`}
@@ -619,9 +652,9 @@ function statsHTML(s){if(!s.ps)return"";const P=s.ps.map(p=>({...p,ap:p.ap??34,y
   <div class="awards">${card("Topscorer",ts,ts.g+" goals")}${card("Meeste assists",ta,ta.a+" assists")}${card("Speler van het seizoen",mvp,"gem. "+mvp.avg.toFixed(1))}${card("Keeper",gk,gk.cs+" clean sheet"+(gk.cs===1?"":"s"))}</div>
   <div class="tstats">${COACH[S.coach]?`<div><b style="font-size:22px">${flc(COACH[S.coach].cc)}${esc(COACH[S.coach].n)}</b>trainer (+${(team().cb?team().cb.ovr:0).toFixed(1).replace(".",",")})</div>`:""}<div><b>${gf}</b>goals voor</div><div><b>${ga}</b>goals tegen</div><div><b>${cs}</b>clean sheets</div><div><b>${best}</b>zeges op rij</div><div><b>${big?(big.h?big.f+"-"+big.g:big.g+"-"+big.f):"–"}</b>grootste zege${big?" ("+esc(big.o)+")":""}</div></div>
   <div class="scroll"><table class="pst"><thead><tr><th>Pos</th><th>Speler</th><th>Wedstr.</th><th>Goals</th><th>Assists</th><th>Kaarten</th><th>Clean sh.</th><th>Cijfer</th></tr></thead><tbody>${[...P].sort((a,b)=>b.g-a.g||b.a-a.a).map(p=>`<tr><td>${NL[p.s]}</td><td><span class="pcell"><span class="ks sm">${shirt(p.c)}</span>${fl(p.n)}${esc(p.n)}</span></td><td>${p.ap}</td><td>${p.g}</td><td>${p.a}</td><td><span class="yc">${p.yc}</span>${p.rc?' <span class="rc">'+p.rc+'</span>':""}</td><td>${["GK","CB","LB","RB"].includes(p.s)?p.cs:"–"}</td><td><b>${p.avg.toFixed(1)}</b></td></tr>`).join("")}</tbody></table></div>`}
-document.addEventListener("input",e=>{const t=e.target;if(t.id==="oNick"){NET.nick=t.value.slice(0,18);try{localStorage.setItem("draftday-nick",t.value.slice(0,18))}catch(_){}return}if(t.id==="oCode"){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);return}if(t.id==="dbQ")S.dbq=t.value;else if(t.id==="dbC")S.dbc=t.value;else if(t.id==="dbP")S.dbp=t.value;else return;$("dbList").innerHTML=dbList()});
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="lbNick"){NET.nick=t.value.slice(0,18);return}if(t.id==="oNick"){NET.nick=t.value.slice(0,18);try{localStorage.setItem("draftday-nick",t.value.slice(0,18))}catch(_){}return}if(t.id==="oCode"){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);return}if(t.id==="dbQ")S.dbq=t.value;else if(t.id==="dbC")S.dbc=t.value;else if(t.id==="dbP")S.dbp=t.value;else return;$("dbList").innerHTML=dbList()});
 document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]");if(!el||el.disabled)return;
-  if(el.dataset.go){const g=el.dataset.go;if(g==="home"){S.phase="home"}else if(g==="menu"||g==="hub"){if(S.phase!=="menu"&&S.phase!=="setup"&&S.phase!=="home"){S=fresh();showReels(-1)}S.phase="menu";S.view="hub"}else if(g==="setup"){S=fresh();showReels(-1);S.phase="setup"}else{S.view=g}render();scrollTo(0,0)}else if(el.dataset.form){S.form=el.dataset.form;render()}else if(el.dataset.mode){S.hard=el.dataset.mode==="h";render()}else if(el.id==="begin"){S.phase="draft";render()}
+  if(el.dataset.go){const g=el.dataset.go;if(g==="home"){S.phase="home"}else if(g==="menu"||g==="hub"){if(S.phase!=="menu"&&S.phase!=="setup"&&S.phase!=="home"){S=fresh();showReels(-1)}S.phase="menu";S.view="hub"}else if(g==="setup"){S=fresh();showReels(-1);S.phase="setup"}else if(g==="lb"&&S.phase!=="menu"){S=fresh();showReels(-1);S.phase="menu";S.view="lb";lbLoad(true)}else{S.view=g;if(g==="lb")lbLoad()}render();scrollTo(0,0)}else if(el.dataset.form){S.form=el.dataset.form;render()}else if(el.dataset.mode){S.hard=el.dataset.mode==="h";render()}else if(el.id==="begin"){S.phase="draft";render()}
   else if(el.id==="spin")spin(false);else if(el.id==="re")spin(true);
   else if(el.id==="auto"){if(S.sel)place(bestSlot(S.sel).i)}
   else if(el.dataset.k!=null){const p=SQ[S.cur].pl[+el.dataset.k];S.sel=S.sel&&S.sel.n===p.n?null:p;render()}
@@ -630,6 +663,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]
   else if(el.id==="toSetup"){S.phase="menu";S.view="hub";render();scrollTo(0,0)}
   else if(el.id==="replay"){S.phase="draft";play()}
   else if(el.id==="reset"){S=fresh();S.phase="setup";showReels(-1);render()}
+  else if(el.id==="lbSend")lbSend();
+  else if(el.id==="lbRe")lbLoad(true);
   else if(el.id==="oSeek")startSeek();
   else if(el.id==="oStop"){stopSeek();render()}
   else if(el.id==="oNew")enterRoom(Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join(""));
