@@ -683,7 +683,7 @@ async function doShare(){const s=S.season;if(!s)return;const me=s.tab.find(r=>r.
   if(msg)msg.textContent="Plaatje maken…";let blob=null;try{blob=await shareCard()}catch(e){}
   const file=blob&&new File([blob],"draft-day-seizoen.png",{type:"image/png"});
   try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});if(msg)msg.textContent="";return}}catch(e){if(e&&e.name==="AbortError"){if(msg)msg.textContent="";return}}
-  let saved=false;if(blob){try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="draft-day-seizoen.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);saved=true}catch(e){}}
+  let saved=false;if(blob&&!window.claude){try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="draft-day-seizoen.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);saved=true}catch(e){}}
   let copied=false;try{await navigator.clipboard.writeText(text);copied=true}catch(e){}
   if(msg)msg.textContent=saved&&copied?"Plaatje gedownload en tekst gekopieerd. Plak het waar je wilt.":saved?"Plaatje gedownload.":copied?"Tekst gekopieerd.":"Delen lukt hier niet. Maak een screenshot."}
 function seasonHTML(){const s=S.season;const me=s.tab.find(r=>r.me);const sh=s.shown;const g=s.games.slice(0,sh);
