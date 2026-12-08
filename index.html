@@ -366,7 +366,12 @@ const FORMS={
 "4-3-3":[["GK",50,90],["LB",15,69],["CB",37,74],["CB",63,74],["RB",85,69],["CM",28,50],["CM",50,55],["CM",72,50],["LW",18,25],["ST",50,17],["RW",82,25]],
 "4-4-2":[["GK",50,90],["LB",15,69],["CB",37,74],["CB",63,74],["RB",85,69],["LW",14,45],["CM",38,51],["CM",62,51],["RW",86,45],["ST",36,19],["ST",64,19]],
 "4-2-3-1":[["GK",50,90],["LB",15,70],["CB",37,75],["CB",63,75],["RB",85,70],["CM",36,57],["CM",64,57],["LW",16,33],["AM",50,37],["RW",84,33],["ST",50,15]],
-"3-4-3":[["GK",50,90],["CB",24,73],["CB",50,76],["CB",76,73],["LB",12,47],["CM",37,52],["CM",63,52],["RB",88,47],["LW",20,23],["ST",50,16],["RW",80,23]]};
+"3-4-3":[["GK",50,90],["CB",24,73],["CB",50,76],["CB",76,73],["LB",12,47],["CM",37,52],["CM",63,52],["RB",88,47],["LW",20,23],["ST",50,16],["RW",80,23]],
+"4-1-4-1":[["GK",50,90],["LB",15,70],["CB",37,75],["CB",63,75],["RB",85,70],["CM",50,59],["LW",14,38],["CM",36,42],["CM",64,42],["RW",86,38],["ST",50,15]],
+"4-3-1-2":[["GK",50,90],["LB",15,70],["CB",37,75],["CB",63,75],["RB",85,70],["CM",28,53],["CM",50,58],["CM",72,53],["AM",50,36],["ST",36,17],["ST",64,17]],
+"3-5-2":[["GK",50,90],["CB",24,73],["CB",50,76],["CB",76,73],["LB",10,47],["CM",31,53],["CM",50,58],["CM",69,53],["RB",90,47],["ST",36,18],["ST",64,18]],
+"3-4-1-2":[["GK",50,90],["CB",24,73],["CB",50,76],["CB",76,73],["LB",12,49],["CM",37,55],["CM",63,55],["RB",88,49],["AM",50,35],["ST",36,17],["ST",64,17]],
+"5-3-2":[["GK",50,90],["LB",10,63],["CB",30,74],["CB",50,77],["CB",70,74],["RB",90,63],["CM",28,49],["CM",50,53],["CM",72,49],["ST",36,18],["ST",64,18]]};
 const KIT={Ajax:{t:"band",c:["#ffffff","#d2122e"],r:"#d2122e"},PSV:{t:"stripes",c:["#e30613","#ffffff"],n:7,r:"#111"},Feyenoord:{t:"halves",c:["#d2122e","#ffffff"],r:"#111"},AZ:{t:"solid",c:["#d7182a"],r:"#ffffff"},"FC Twente":{t:"solid",c:["#e1001a"],r:"#ffffff"},
 "FC Utrecht":{t:"sleeves",c:["#e30613","#ffffff"],r:"#ffffff"},"sc Heerenveen":{t:"stripes",c:["#1d5fbf","#ffffff"],n:7,r:"#e30613"},NEC:{t:"stripes",c:["#d71920","#0a8a3a","#111111"],n:9,r:"#111"},"Go Ahead Eagles":{t:"stripes",c:["#e2001a","#ffd200"],n:5,r:"#111"},
 "FC Groningen":{t:"sleeves",c:["#0b8a3d","#ffffff"],r:"#ffffff"},"Sparta Rotterdam":{t:"stripes",c:["#e30613","#ffffff"],n:9,r:"#111"},"Fortuna Sittard":{t:"solid",c:["#ffd400"],r:"#0a7a3a"},"PEC Zwolle":{t:"sleeves",c:["#1458b8","#ffffff"],r:"#ffffff"},
@@ -746,7 +751,7 @@ function statsHTML(s){if(!s.ps)return"";const P=s.ps.map(p=>({...p,ap:p.ap??34,y
   <div class="scroll"><table class="pst"><thead><tr><th>Pos</th><th>Speler</th><th>Wedstr.</th><th>Goals</th><th>Assists</th><th>Kaarten</th><th>Clean sh.</th><th>Cijfer</th></tr></thead><tbody>${[...P].sort((a,b)=>b.g-a.g||b.a-a.a).map(p=>`<tr><td>${NL[p.s]}</td><td><span class="pcell"><span class="ks sm">${shirt(p.c)}</span>${fl(p.n)}${esc(p.n)}</span></td><td>${p.ap}</td><td>${p.g}</td><td>${p.a}</td><td><span class="yc">${p.yc}</span>${p.rc?' <span class="rc">'+p.rc+'</span>':""}</td><td>${["GK","CB","LB","RB"].includes(p.s)?p.cs:"–"}</td><td><b>${p.avg.toFixed(1)}</b></td></tr>`).join("")}</tbody></table></div>`}
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="lbNick"){NET.nick=t.value.slice(0,18);return}if(t.id==="oNick"){NET.nick=t.value.slice(0,18);try{localStorage.setItem("draftday-nick",t.value.slice(0,18))}catch(_){}return}if(t.id==="oCode"){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);return}if(t.id==="dbQ")S.dbq=t.value;else if(t.id==="dbC")S.dbc=t.value;else if(t.id==="dbP")S.dbp=t.value;else return;$("dbList").innerHTML=dbList()});
 document.addEventListener("click",e=>{const el=e.target.closest("button,[data-i]");if(!el||el.disabled)return;
-  if(el.dataset.go){const g=el.dataset.go;if(g==="home"){S.phase="home"}else if(g==="menu"||g==="hub"){if(S.phase!=="menu"&&S.phase!=="setup"&&S.phase!=="home"){S=fresh();showReels(-1)}S.phase="menu";S.view="hub"}else if(g==="setup"){S=fresh();showReels(-1);S.phase="setup"}else if(g==="lb"&&S.phase!=="menu"){S=fresh();showReels(-1);S.phase="menu";S.view="lb";lbLoad(true)}else{if(S.phase==="home")S.phase="menu";S.view=g;if(g==="lb")lbLoad()}render();scrollTo(0,0)}else if(el.dataset.form){S.form=el.dataset.form;render()}else if(el.dataset.prime){S.prime=el.dataset.prime==="1";render()}else if(el.dataset.mode){S.hard=el.dataset.mode==="h";render()}else if(el.id==="begin"){setPrime(!!S.prime);S.phase="draft";render()}
+  if(el.dataset.go){const g=el.dataset.go;if(g==="home"){S.phase="home"}else if(g==="menu"||g==="hub"){if(S.phase!=="menu"&&S.phase!=="setup"&&S.phase!=="home"){S=fresh();showReels(-1)}S.phase="menu";S.view="hub"}else if(g==="setup"){S=fresh();showReels(-1);S.phase="setup"}else if(g==="lb"&&S.phase!=="menu"){S=fresh();showReels(-1);S.phase="menu";S.view="lb";lbLoad(true)}else{if(S.phase==="home")S.phase="menu";S.view=g;if(g==="lb")lbLoad()}render();scrollTo(0,0)}else if(el.dataset.form){S.form=el.dataset.form;render()}else if(el.dataset.prime){if(!S.on||amHost())S.prime=el.dataset.prime==="1";render()}else if(el.dataset.mode){if(!S.on||amHost())S.hard=el.dataset.mode==="h";render()}else if(el.id==="begin"){setPrime(!!S.prime);S.phase="draft";render()}
   else if(el.id==="spin")spin(false);else if(el.id==="re")spin(true);
   else if(el.id==="auto"){if(S.sel)place(bestSlot(S.sel).i)}
   else if(el.dataset.k!=null){const p=SQ[S.cur].pl[+el.dataset.k];S.sel=S.sel&&S.sel.n===p.n?null:p;render();if(S.sel)mob($("pitch"),"start")}
@@ -785,13 +790,15 @@ function onDraw(isRe){const r=mul(hsh(S.on.code+"#"+S.on.game));const a=SQ.map((
 function myNick(){let n=NET.nick??"";if(NET.nick==null)try{n=localStorage.getItem("draftday-nick")||""}catch(e){}return n.trim().slice(0,18)||"Speler"}
 function nickOf(p){const n=p&&p.presence&&typeof p.presence.nick==="string"?p.presence.nick.trim().slice(0,18):"";return n||"Tegenstander"}
 function duo(){return NET.peers.filter(p=>p.kind==="viewer"&&p.presence&&p.presence.v===1&&typeof p.presence.t==="number").slice().sort((a,b)=>a.presence.t-b.presence.t||(a.peer<b.peer?-1:1)).slice(0,2)}
+function amHost(){const d=duo();return !d[0]||!!d[0].sameTab}
+function hostSync(){const op=oppP();if(S.on&&op&&!amHost()){S.hard=!!op.presence.hard;S.prime=!!op.presence.prime}}
 function oppP(){const d=duo();if(!d.some(p=>p.sameTab))return null;return d.find(p=>!p.sameTab)||null}
 function full(){const d=duo();return d.length===2&&!d.some(p=>p.sameTab)&&NET.peers.some(p=>p.sameTab&&p.presence&&p.presence.v===1)}
 function enc(){const sl=FORMS[S.form];return S.picks.map((p,slot)=>{const qi=SQ.findIndex(q=>q.c===p.c&&q.e===p.e&&q.pl.some(x=>x.n===p.n));return[qi,qi<0?-1:SQ[qi].pl.findIndex(x=>x.n===p.n),slot]})}
 function dec(xi,form){if(!FORMS[form]||!Array.isArray(xi)||xi.length!==11)return null;const picks=Array(11).fill(null);
   for(const e of xi){if(!Array.isArray(e))return null;const[qi,pi,sl]=e;const q=SQ[qi];const p=q&&Number.isInteger(pi)&&q.pl[pi];if(!p||!Number.isInteger(sl)||sl<0||sl>10||picks[sl])return null;picks[sl]=p}return picks}
 function pushPres(){if(!NET.rm||!S.on)return;const o=S.on,done=S.picks.every(Boolean)&&S.phase!=="menu";
-  const pr={v:1,nick:o.nick,t:o.t,game:o.game,form:S.form,hard:S.hard,ready:!!o.ready,n:S.picks.filter(Boolean).length,co:S.coach,xi:done&&(o.wait||S.phase==="season")?enc():null};
+  const pr={v:1,nick:o.nick,t:o.t,game:o.game,form:S.form,hard:S.hard,prime:!!S.prime,ready:!!o.ready,n:S.picks.filter(Boolean).length,co:S.coach,xi:done&&(o.wait||S.phase==="season")?enc():null};
   const js=JSON.stringify(pr);if(js===NET.last)return;NET.last=js;NET.rm.presence(pr).catch(()=>{NET.last=""})}
 async function getRoom(){if(NET.room!==undefined)return NET.room;let r=null;
   try{if(window.claude?.use)r=(await window.claude.use("room"))||null}catch(e){r=null}
@@ -827,9 +834,9 @@ async function enterRoom(code){NET.err="";const room=await getRoom();if(!room){r
     if(!NET.rm){const rm=await room.join("dd-"+code.toLowerCase());if(!S.on||S.on.code!==code){rm.leave().catch(()=>{});return}NET.rm=rm;NET.last="";
       rm.onPeers(ch=>{if(NET.rm!==rm)return;NET.peers=ch.peers;onNet()},e=>{if(NET.rm!==rm)return;NET.err="De verbinding met de kamer is verbroken.";NET.rm=null;render()})}
     pushPres()}catch(e){NET.err="Kon de kamer niet openen. Probeer het opnieuw.";S.on=null;render()}}
-function onNet(){if(!S.on)return;checkStart();checkPlay();if(S.phase==="menu"&&S.view==="online")render();else if(S.phase==="draft")renderDraft()}
+function onNet(){if(!S.on)return;hostSync();checkStart();checkPlay();if(S.phase==="menu"&&S.view==="online")render();else if(S.phase==="draft")renderDraft()}
 function checkStart(){const o=S.on,op=oppP();if(!o||S.phase!=="menu"||!o.ready||!op)return;const p=op.presence;if(!p.ready||p.game!==o.game)return;
-  S.picks=Array(11).fill(null);S.cur=-1;S.last=-1;S.sel=null;S.respin=1;S.season=null;S.coach=null;S.crespin=1;o.form=S.form;S.phase="draft";showReels(-1);render();scrollTo(0,0)}
+  S.picks=Array(11).fill(null);S.cur=-1;S.last=-1;S.sel=null;S.respin=1;S.season=null;S.coach=null;S.crespin=1;o.form=S.form;hostSync();setPrime(!!S.prime);S.phase="draft";showReels(-1);render();scrollTo(0,0)}
 function checkPlay(){const o=S.on,op=oppP();if(!o||!o.wait||S.phase!=="draft"||!op)return;const p=op.presence;if(p.game!==o.game)return;
   const ox=dec(p.xi,p.form);if(!ox)return;const oco=Number.isInteger(p.co)&&COACH[p.co]?p.co:null;const d=duo();const iA=d[0].sameTab;
   const me={nick:o.nick,form:S.form,picks:S.picks,co:S.coach},th={nick:nickOf(op),form:p.form,picks:ox,co:oco};
@@ -882,7 +889,9 @@ function onlineHTML(){
   return`<h2 class="mh">Kamer <span class="ocode">${esc(o.code)}</span></h2><p class="muted" style="margin:0">${o.rnd?"Je bent gekoppeld aan een willekeurige tegenstander.":"Stuur deze code naar je vriend."} Spel ${o.game}.</p>${err}
   <div class="opls">${pl(o.nick,o.ready,1)}${op?pl(nickOf(op),op.presence.ready&&op.presence.game===o.game,0):'<div class="opl wait"><b>Wachten op tegenstander…</b><span>Nog niemand in de kamer</span></div>'}</div>
   <h3 class="lbl">Jouw formatie</h3><div class="opts">${Object.keys(FORMS).map(f=>`<button class="opt${f===S.form?" on":""}" data-form="${f}" aria-pressed="${f===S.form}" ${o.ready?"disabled":""}>${f}</button>`).join("")}</div>
-  <h3 class="lbl">Niveau</h3><div class="opts two"><button class="opt${!S.hard?" on":""}" data-mode="n" ${o.ready?"disabled":""}>Normaal<small>Ratings zichtbaar</small></button><button class="opt${S.hard?" on":""}" data-mode="h" ${o.ready?"disabled":""}>Moeilijk<small>Ratings verborgen</small></button></div>
+  ${amHost()?`<h3 class="lbl">Niveau <small class="muted">· jij bent host, jij kiest voor jullie allebei</small></h3><div class="opts two"><button class="opt${!S.hard?" on":""}" data-mode="n" ${o.ready?"disabled":""}>Normaal<small>Ratings zichtbaar</small></button><button class="opt${S.hard?" on":""}" data-mode="h" ${o.ready?"disabled":""}>Moeilijk<small>Ratings verborgen</small></button></div>
+  <h3 class="lbl">Ratings</h3><div class="opts two"><button class="opt${!S.prime?" on":""}" data-prime="0" ${o.ready?"disabled":""}>Bij de club<small>Rating uit dat seizoen</small></button><button class="opt${S.prime?" on":""}" data-prime="1" ${o.ready?"disabled":""}>Prime<small>Rating op hun hoogtepunt</small></button></div>`
+  :`<h3 class="lbl">Instellingen</h3><p class="muted" style="margin:0"><b>${S.hard?"Moeilijk":"Normaal"} · ${S.prime?"Prime":"Bij de club"}</b> — gekozen door host ${esc(nickOf(op))}. Jullie spelen allebei met dezelfde instellingen.</p>`}
   <div class="row" style="margin-top:18px"><button class="go" id="oReady">${o.ready?"Toch niet klaar":"Ik ben klaar"}</button><button id="oLeave">Kamer verlaten</button></div>
   <p class="muted" style="margin-top:10px">${o.ready?(op?"Wachten tot "+esc(nickOf(op))+" ook klaar is…":"Wachten tot er iemand meedoet…"):"Het draften begint zodra jullie allebei op klaar drukken."}</p>`}
 function homeFill(){const all=SQ.flatMap(q=>q.pl);const names=new Set(all.map(p=>p.n));
